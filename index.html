@@ -5,23 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>マイクラ座標メモ帳（統合版）</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* オートフィルで入力欄が白くなるのを防ぐ */
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus {
+      -webkit-box-shadow: 0 0 0 1000px #1b1918 inset !important;
+      -webkit-text-fill-color: #e6dfd5 !important;
+      caret-color: #e6dfd5;
+    }
+  </style>
 </head>
 <body class="bg-[#1b1918] text-[#e6dfd5] min-h-screen p-4">
   <div class="max-w-2xl mx-auto space-y-3">
     <header class="flex items-center justify-between border-b border-[#383431] pb-2">
       <h1 class="font-bold text-base">🌿 マイクラ座標メモ帳 <span class="text-xs font-normal text-[#a3b19b]">統合版</span></h1>
-      <button id="clearBtn" type="button" class="bg-[#473636] text-[#d4abab] text-xs px-2.5 py-1 rounded cursor-pointer">全消去</button>
+      <button type="button" onclick="clearAll()" class="bg-[#473636] text-[#d4abab] text-xs px-2.5 py-1 rounded cursor-pointer">全消去</button>
     </header>
 
-    <div id="msg" class="text-xs px-3 py-2 rounded bg-[#262321] border border-[#383431] text-[#d4c5b9]">
-      状態: クリックテスト待ち（「保存」を押してください）
-    </div>
-
-    <div id="coordBox" class="bg-[#262321] border border-[#383431] rounded-xl p-3 space-y-2 text-xs">
-      <input id="paste" type="text" placeholder="座標や /tp をコピペで自動入力（例: 120, 64, -240 / 小数は四捨五入）"
+    <form id="coordForm" autocomplete="off" onsubmit="addCoord(event)" class="bg-[#262321] border border-[#383431] rounded-xl p-3 space-y-2 text-xs">
+      <input id="paste" autocomplete="off" oninput="parseCoord(this.value)" placeholder="座標や /tp をコピペで自動入力（例: 120, 64, -240 / 小数は四捨五入）"
         class="w-full bg-[#1b1918] border border-[#383431] rounded px-2.5 py-1.5 font-mono">
       <div class="flex gap-2">
-        <input id="placeName" type="text" placeholder="場所の名前（必須）" class="flex-1 bg-[#1b1918] border border-[#383431] rounded px-2.5 py-1.5">
+        <input id="placeName" name="mc_place_name" autocomplete="off" required placeholder="場所の名前"
+          class="flex-1 bg-[#1b1918] border border-[#383431] rounded px-2.5 py-1.5">
         <select id="dim" class="bg-[#1b1918] border border-[#383431] rounded px-2 py-1.5">
           <option value="overworld">🌍 地上</option>
           <option value="the_nether">🔥 ネザー</option>
@@ -29,32 +36,31 @@
         </select>
       </div>
       <div class="grid grid-cols-3 gap-2">
-        <input id="x" type="number" step="any" placeholder="X" class="bg-[#1b1918] border border-[#383431] rounded px-2 py-1.5 font-mono">
-        <input id="y" type="number" step="any" placeholder="Y" class="bg-[#1b1918] border border-[#383431] rounded px-2 py-1.5 font-mono">
-        <input id="z" type="number" step="any" placeholder="Z" class="bg-[#1b1918] border border-[#383431] rounded px-2 py-1.5 font-mono">
+        <input id="x" type="number" step="any" autocomplete="off" required placeholder="X" class="bg-[#1b1918] border border-[#383431] rounded px-2 py-1.5 font-mono">
+        <input id="y" type="number" step="any" autocomplete="off" required placeholder="Y" class="bg-[#1b1918] border border-[#383431] rounded px-2 py-1.5 font-mono">
+        <input id="z" type="number" step="any" autocomplete="off" required placeholder="Z" class="bg-[#1b1918] border border-[#383431] rounded px-2 py-1.5 font-mono">
       </div>
       <div class="flex gap-2">
-        <input id="tags" type="text" placeholder="タグ（カンマ区切り）" class="flex-1 bg-[#1b1918] border border-[#383431] rounded px-2.5 py-1.5">
-        <input id="memo" type="text" placeholder="メモ" class="flex-1 bg-[#1b1918] border border-[#383431] rounded px-2.5 py-1.5">
+        <input id="tags" autocomplete="off" placeholder="タグ（カンマ区切り）" class="flex-1 bg-[#1b1918] border border-[#383431] rounded px-2.5 py-1.5">
+        <input id="memo" autocomplete="off" placeholder="メモ" class="flex-1 bg-[#1b1918] border border-[#383431] rounded px-2.5 py-1.5">
       </div>
       <div class="flex items-center justify-between pt-1">
         <label class="flex items-center gap-1 cursor-pointer">
           <input id="fav" type="checkbox"> ⭐ お気に入り
         </label>
-        <button id="saveBtn" type="button" onclick="window.__saveCoord && window.__saveCoord()"
-          class="bg-[#a3b19b] text-[#1b1918] font-semibold px-4 py-1.5 rounded cursor-pointer">保存</button>
+        <button type="submit" class="bg-[#a3b19b] text-[#1b1918] font-semibold px-4 py-1.5 rounded cursor-pointer">保存</button>
       </div>
-    </div>
+    </form>
 
     <div class="flex gap-2 text-xs">
-      <input id="q" type="text" placeholder="検索..." class="flex-1 bg-[#262321] border border-[#383431] rounded px-2.5 py-1.5">
-      <select id="filterDim" class="bg-[#262321] border border-[#383431] rounded px-2 py-1.5">
+      <input id="q" autocomplete="off" oninput="render()" placeholder="検索..." class="flex-1 bg-[#262321] border border-[#383431] rounded px-2.5 py-1.5">
+      <select id="filterDim" onchange="render()" class="bg-[#262321] border border-[#383431] rounded px-2 py-1.5">
         <option value="all">全次元</option>
         <option value="overworld">🌍 地上</option>
         <option value="the_nether">🔥 ネザー</option>
         <option value="the_end">🌌 エンド</option>
       </select>
-      <button id="favOnlyBtn" type="button" class="bg-[#312e2c] border border-[#383431] px-2.5 py-1.5 rounded cursor-pointer">⭐</button>
+      <button type="button" id="favOnlyBtn" onclick="toggleFavFilter()" class="bg-[#312e2c] border border-[#383431] px-2.5 py-1.5 rounded cursor-pointer">⭐</button>
     </div>
 
     <div id="list" class="space-y-2"></div>
@@ -64,233 +70,131 @@
       <p class="mt-2 leading-relaxed">
         ダイヤ <code>-58</code> / レッドストーン <code>-59</code> / 古代の残骸 <code>15</code> / 金 <code>-16</code> / ラピス <code>0</code> / 鉄 <code>16</code> / 銅 <code>48</code> / エメラルド <code>232</code>
       </p>
-      <textarea id="note" rows="2" placeholder="自由メモ..."
+      <textarea id="note" rows="2" oninput="localStorage.setItem('mc_note_bedrock', this.value)" placeholder="自由メモ..."
         class="mt-2 w-full bg-[#1b1918] border border-[#383431] rounded p-2 text-xs text-[#e6dfd5]"></textarea>
     </details>
   </div>
 
   <script>
-    (function () {
-      const KEY = 'mc_coords_bedrock_simple';
-      const NOTE_KEY = 'mc_note_bedrock';
-      const DIM = { overworld: '🌍 地上', the_nether: '🔥 ネザー', the_end: '🌌 エンド' };
+    const KEY = 'mc_coords_bedrock_simple';
+    const NOTE_KEY = 'mc_note_bedrock';
+    const DIM = { overworld: '🌍 地上', the_nether: '🔥 ネザー', the_end: '🌌 エンド' };
+    let coords = JSON.parse(localStorage.getItem(KEY) || '[]');
+    let favOnly = false;
+    document.getElementById('note').value = localStorage.getItem(NOTE_KEY) || '';
 
-      const msgEl = document.getElementById('msg');
-      const pasteEl = document.getElementById('paste');
-      const nameEl = document.getElementById('placeName');
-      const dimEl = document.getElementById('dim');
-      const xEl = document.getElementById('x');
-      const yEl = document.getElementById('y');
-      const zEl = document.getElementById('z');
-      const tagsEl = document.getElementById('tags');
-      const memoEl = document.getElementById('memo');
-      const favEl = document.getElementById('fav');
-      const qEl = document.getElementById('q');
-      const filterDimEl = document.getElementById('filterDim');
-      const favOnlyBtn = document.getElementById('favOnlyBtn');
-      const clearBtn = document.getElementById('clearBtn');
-      const listEl = document.getElementById('list');
-      const noteEl = document.getElementById('note');
+    const el = (id) => document.getElementById(id);
+    const r = (v) => Math.round(Number(v) || 0);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 
-      let coords = [];
-      let favOnly = false;
-
-      if (msgEl) {
-        msgEl.textContent = '状態: JS読み込み完了（「保存」を押してください）';
-      }
-
-      const r = (v) => Math.round(Number(v) || 0);
-      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-
-      function setMsg(text, isError = false) {
-        if (!msgEl) return;
-        msgEl.textContent = text;
-        msgEl.className = isError
-          ? 'text-xs px-3 py-2 rounded bg-[#473636] border border-[#6e4b4b] text-[#ffd6d6]'
-          : 'text-xs px-3 py-2 rounded bg-[#262321] border border-[#383431] text-[#d4c5b9]';
-      }
-
-      function loadInitial() {
-        try {
-          const raw = localStorage.getItem(KEY);
-          coords = raw ? JSON.parse(raw) : [];
-          if (!Array.isArray(coords)) coords = [];
-        } catch (e) {
-          coords = [];
-          setMsg('localStorage読込不可（一時表示モード）: ' + e.message, true);
-        }
-        try {
-          if (noteEl) noteEl.value = localStorage.getItem(NOTE_KEY) || '';
-        } catch (e) {}
-      }
-
-      function persist() {
-        try {
-          localStorage.setItem(KEY, JSON.stringify(coords));
-          return true;
-        } catch (e) {
-          setMsg('localStorage保存不可（再読み込みで消える環境）: ' + e.message, true);
-          return false;
-        }
-      }
-
-      function resetInputs() {
-        if (pasteEl) pasteEl.value = '';
-        if (nameEl) nameEl.value = '';
-        if (dimEl) dimEl.value = 'overworld';
-        if (xEl) xEl.value = '';
-        if (yEl) yEl.value = '';
-        if (zEl) zEl.value = '';
-        if (tagsEl) tagsEl.value = '';
-        if (memoEl) memoEl.value = '';
-        if (favEl) favEl.checked = false;
-      }
-
-      window.__saveCoord = function () {
-        setMsg('状態: 保存処理を実行中...');
-        try {
-          const title = (nameEl ? nameEl.value : '').trim();
-          if (!title) {
-            setMsg('「場所の名前」を入力してから「保存」を押してください', true);
-            return;
-          }
-          const item = {
-            id: Date.now() + Math.random(),
-            name: title,
-            dimension: dimEl ? dimEl.value : 'overworld',
-            x: r(xEl ? xEl.value : 0),
-            y: r(yEl ? yEl.value : 0),
-            z: r(zEl ? zEl.value : 0),
-            tags: (tagsEl ? tagsEl.value : '').split(',').map((t) => t.trim()).filter(Boolean),
-            memo: (memoEl ? memoEl.value : '').trim(),
-            fav: !!(favEl && favEl.checked)
-          };
-          coords.unshift(item);
-          const ok = persist();
-          render();
-          resetInputs();
-          setMsg(ok
-            ? `保存完了: ${item.name} (${item.x}, ${item.y}, ${item.z}) / 全${coords.length}件`
-            : `一覧に追加しました（ブラウザ制限のため永続保存不可）: ${item.name}`);
-        } catch (err) {
-          setMsg('エラー発生: ' + err.message, true);
-        }
-      };
-
-      if (pasteEl) {
-        pasteEl.addEventListener('input', () => {
-          const text = pasteEl.value;
-          if (dimEl) {
-            if (/ネザー|nether/i.test(text)) dimEl.value = 'the_nether';
-            else if (/エンド|\bend\b/i.test(text)) dimEl.value = 'the_end';
-            else if (/地上|overworld/i.test(text)) dimEl.value = 'overworld';
-          }
-          const nums = text.match(/-?\d+(?:\.\d+)?/g);
-          if (nums && nums.length >= 3 && xEl && yEl && zEl) {
-            xEl.value = r(nums[0]);
-            yEl.value = r(nums[1]);
-            zEl.value = r(nums[2]);
-          }
-        });
-      }
-
-      if (qEl) qEl.addEventListener('input', render);
-      if (filterDimEl) filterDimEl.addEventListener('change', render);
-      if (favOnlyBtn) {
-        favOnlyBtn.addEventListener('click', () => {
-          favOnly = !favOnly;
-          favOnlyBtn.className = favOnly
-            ? 'bg-[#a3b19b] text-[#1b1918] px-2.5 py-1.5 rounded cursor-pointer'
-            : 'bg-[#312e2c] border border-[#383431] px-2.5 py-1.5 rounded cursor-pointer';
-          render();
-        });
-      }
-
-      if (clearBtn) {
-        clearBtn.addEventListener('click', () => {
-          coords = [];
-          persist();
-          render();
-          setMsg('すべて削除しました');
-        });
-      }
-
-      if (noteEl) {
-        noteEl.addEventListener('input', () => {
-          try { localStorage.setItem(NOTE_KEY, noteEl.value); } catch (e) {}
-        });
-      }
-
-      if (listEl) {
-        listEl.addEventListener('click', (e) => {
-          const btn = e.target.closest('button[data-action]');
-          if (!btn) return;
-          const action = btn.dataset.action;
-          const id = Number(btn.dataset.id);
-          const target = coords.find((c) => c.id === id);
-          if (!target) return;
-
-          if (action === 'fav') {
-            target.fav = !target.fav;
-            persist();
-            render();
-          } else if (action === 'del') {
-            coords = coords.filter((c) => c.id !== id);
-            persist();
-            render();
-            setMsg(`削除しました: ${target.name}`);
-          } else if (action === 'copy') {
-            const cmd = `/tp @s ${target.x} ${target.y} ${target.z}`;
-            if (navigator.clipboard?.writeText) {
-              navigator.clipboard.writeText(cmd).catch(() => {});
-            }
-            setMsg(`コピーしました: ${cmd}`);
-          }
-        });
-      }
-
-      function convertText(c) {
-        if (c.dimension === 'overworld') return `🔥 ネザー目安: ${Math.round(c.x / 8)}, ${Math.round(c.z / 8)}`;
-        if (c.dimension === 'the_nether') return `🌍 地上目安: ${Math.round(c.x * 8)}, ${Math.round(c.z * 8)}`;
-        return '';
-      }
-
-      function render() {
-        if (!listEl) return;
-        const word = (qEl ? qEl.value : '').trim().toLowerCase();
-        const d = filterDimEl ? filterDimEl.value : 'all';
-        const items = coords.filter((c) =>
-          (!favOnly || c.fav) &&
-          (d === 'all' || c.dimension === d) &&
-          (!word || [c.name, c.memo, ...c.tags].join(' ').toLowerCase().includes(word))
-        );
-
-        listEl.innerHTML = items.length ? items.map((c) => {
-          const conv = convertText(c);
-          return `
-            <div class="bg-[#262321] border border-[#383431] rounded-xl p-3 flex justify-between gap-2">
-              <div class="space-y-1 min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <button type="button" data-action="fav" data-id="${c.id}" class="cursor-pointer">${c.fav ? '⭐' : '☆'}</button>
-                  <span class="font-bold text-sm break-all">${esc(c.name)}</span>
-                  <span class="text-[11px] bg-[#1b1918] border border-[#383431] px-2 py-0.5 rounded">${DIM[c.dimension]}</span>
-                </div>
-                <div class="font-mono text-xs text-[#a3b19b]">X: ${c.x} Y: ${c.y} Z: ${c.z}</div>
-                ${conv ? `<div class="font-mono text-[11px] text-[#d4c5b9]">${esc(conv)}</div>` : ''}
-                ${c.memo ? `<div class="text-xs text-[#b8b0a6] break-words">${esc(c.memo)}</div>` : ''}
-                ${c.tags.length ? `<div class="flex gap-1 flex-wrap">${c.tags.map((t) => `<span class="text-[11px] bg-[#1b1918] border border-[#383431] px-1.5 py-0.5 rounded text-[#b8b0a6]">#${esc(t)}</span>`).join('')}</div>` : ''}
-              </div>
-              <div class="flex flex-col gap-1 shrink-0 text-xs">
-                <button type="button" data-action="copy" data-id="${c.id}" class="bg-[#312e2c] border border-[#3d3936] px-2 py-1 rounded cursor-pointer">コピー</button>
-                <button type="button" data-action="del" data-id="${c.id}" class="bg-[#473636] text-[#d4abab] px-2 py-1 rounded cursor-pointer">削除</button>
-              </div>
-            </div>`;
-        }).join('') : `<div class="bg-[#262321] border border-[#383431] rounded-xl p-5 text-center text-xs text-[#9c9389]">座標がありません</div>`;
-      }
-
-      loadInitial();
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify(coords));
       render();
-    })();
+    }
+
+    function parseCoord(text) {
+      if (/ネザー|nether/i.test(text)) el('dim').value = 'the_nether';
+      else if (/エンド|\bend\b/i.test(text)) el('dim').value = 'the_end';
+      else if (/地上|overworld/i.test(text)) el('dim').value = 'overworld';
+      const nums = text.match(/-?\d+(?:\.\d+)?/g);
+      if (nums && nums.length >= 3) {
+        el('x').value = r(nums[0]);
+        el('y').value = r(nums[1]);
+        el('z').value = r(nums[2]);
+      }
+    }
+
+    function addCoord(e) {
+      e.preventDefault();
+      coords.unshift({
+        id: Date.now() + Math.random(),
+        name: el('placeName').value.trim(),
+        dimension: el('dim').value,
+        x: r(el('x').value),
+        y: r(el('y').value),
+        z: r(el('z').value),
+        tags: el('tags').value.split(',').map((t) => t.trim()).filter(Boolean),
+        memo: el('memo').value.trim(),
+        fav: el('fav').checked
+      });
+      e.target.reset();
+      save();
+    }
+
+    function convertText(c) {
+      if (c.dimension === 'overworld') return `🔥 ネザー目安: ${Math.round(c.x / 8)}, ${Math.round(c.z / 8)}`;
+      if (c.dimension === 'the_nether') return `🌍 地上目安: ${Math.round(c.x * 8)}, ${Math.round(c.z * 8)}`;
+      return '';
+    }
+
+    function copyTp(id, btn) {
+      const c = coords.find((item) => item.id === id);
+      if (!c) return;
+      navigator.clipboard?.writeText(`/tp @s ${c.x} ${c.y} ${c.z}`);
+      if (btn) {
+        const prev = btn.textContent;
+        btn.textContent = '済!';
+        setTimeout(() => { btn.textContent = prev; }, 1000);
+      }
+    }
+
+    function toggleFav(id) {
+      coords = coords.map((c) => c.id === id ? { ...c, fav: !c.fav } : c);
+      save();
+    }
+
+    function removeCoord(id) {
+      coords = coords.filter((c) => c.id !== id);
+      save();
+    }
+
+    function clearAll() {
+      if (!coords.length || !confirm('すべて削除しますか？')) return;
+      coords = [];
+      save();
+    }
+
+    function toggleFavFilter() {
+      favOnly = !favOnly;
+      el('favOnlyBtn').className = favOnly
+        ? 'bg-[#a3b19b] text-[#1b1918] px-2.5 py-1.5 rounded cursor-pointer'
+        : 'bg-[#312e2c] border border-[#383431] px-2.5 py-1.5 rounded cursor-pointer';
+      render();
+    }
+
+    function render() {
+      const word = el('q').value.trim().toLowerCase();
+      const d = el('filterDim').value;
+      const items = coords.filter((c) =>
+        (!favOnly || c.fav) &&
+        (d === 'all' || c.dimension === d) &&
+        (!word || [c.name, c.memo, ...c.tags].join(' ').toLowerCase().includes(word))
+      );
+
+      el('list').innerHTML = items.length ? items.map((c) => {
+        const conv = convertText(c);
+        return `
+          <div class="bg-[#262321] border border-[#383431] rounded-xl p-3 flex justify-between gap-2">
+            <div class="space-y-1 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" onclick="toggleFav(${c.id})" class="cursor-pointer">${c.fav ? '⭐' : '☆'}</button>
+                <span class="font-bold text-sm break-all">${esc(c.name)}</span>
+                <span class="text-[11px] bg-[#1b1918] border border-[#383431] px-2 py-0.5 rounded">${DIM[c.dimension]}</span>
+              </div>
+              <div class="font-mono text-xs text-[#a3b19b]">X: ${c.x} Y: ${c.y} Z: ${c.z}</div>
+              ${conv ? `<div class="font-mono text-[11px] text-[#d4c5b9]">${esc(conv)}</div>` : ''}
+              ${c.memo ? `<div class="text-xs text-[#b8b0a6] break-words">${esc(c.memo)}</div>` : ''}
+              ${c.tags.length ? `<div class="flex gap-1 flex-wrap">${c.tags.map((t) => `<span class="text-[11px] bg-[#1b1918] border border-[#383431] px-1.5 py-0.5 rounded text-[#b8b0a6]">#${esc(t)}</span>`).join('')}</div>` : ''}
+            </div>
+            <div class="flex flex-col gap-1 shrink-0 text-xs">
+              <button type="button" onclick="copyTp(${c.id}, this)" class="bg-[#312e2c] border border-[#3d3936] px-2 py-1 rounded cursor-pointer" title="/tp @s X Y Z をコピー">コピー</button>
+              <button type="button" onclick="removeCoord(${c.id})" class="bg-[#473636] text-[#d4abab] px-2 py-1 rounded cursor-pointer">削除</button>
+            </div>
+          </div>`;
+      }).join('') : `<div class="bg-[#262321] border border-[#383431] rounded-xl p-5 text-center text-xs text-[#9c9389]">座標がありません</div>`;
+    }
+
+    render();
   </script>
 </body>
 </html>
