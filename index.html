@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>マイクラ座標メモ帳</title>
+  <title>マイクラ座標メモ帳（統合版）</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-[#1b1918] text-[#e6dfd5] min-h-screen p-4">
   <div class="max-w-2xl mx-auto space-y-3">
     <header class="flex items-center justify-between border-b border-[#383431] pb-2">
-      <h1 class="font-bold text-base">🌿 マイクラ座標メモ帳</h1>
+      <h1 class="font-bold text-base">🌿 マイクラ座標メモ帳 <span class="text-xs font-normal text-[#a3b19b]">統合版</span></h1>
       <button onclick="clearAll()" class="bg-[#473636] text-[#d4abab] text-xs px-2.5 py-1 rounded cursor-pointer">全消去</button>
     </header>
 
     <form onsubmit="addCoord(event)" class="bg-[#262321] border border-[#383431] rounded-xl p-3 space-y-2 text-xs">
-      <input id="paste" oninput="parseCoord(this.value)" placeholder="F3+C / /tp コピペで自動入力"
+      <input id="paste" oninput="parseCoord(this.value)" placeholder="座標や /tp をコピペで自動入力（例: 120, 64, -240 / 小数は四捨五入）"
         class="w-full bg-[#1b1918] border border-[#383431] rounded px-2.5 py-1.5 font-mono">
       <div class="flex gap-2">
         <input id="name" required placeholder="場所の名前" class="flex-1 bg-[#1b1918] border border-[#383431] rounded px-2.5 py-1.5">
@@ -55,21 +55,22 @@
     <div id="list" class="space-y-2"></div>
 
     <details class="bg-[#262321] border border-[#383431] rounded-xl p-3 text-xs text-[#b8b0a6]">
-      <summary class="cursor-pointer font-medium text-[#d4c5b9]">⛏️ 鉱石Y値 & 自由メモ</summary>
+      <summary class="cursor-pointer font-medium text-[#d4c5b9]">⛏️ 鉱石Y値目安（統合版） & 自由メモ</summary>
       <p class="mt-2 leading-relaxed">
         ダイヤ <code>-58</code> / レッドストーン <code>-59</code> / 古代の残骸 <code>15</code> / 金 <code>-16</code> / ラピス <code>0</code> / 鉄 <code>16</code> / 銅 <code>48</code> / エメラルド <code>232</code>
       </p>
-      <textarea id="note" rows="2" oninput="localStorage.setItem('mc_note', this.value)" placeholder="自由メモ..."
+      <textarea id="note" rows="2" oninput="localStorage.setItem('mc_note_bedrock', this.value)" placeholder="自由メモ..."
         class="mt-2 w-full bg-[#1b1918] border border-[#383431] rounded p-2 text-xs text-[#e6dfd5]"></textarea>
     </details>
   </div>
 
   <script>
-    const KEY = 'mc_coords_simple';
+    const KEY = 'mc_coords_bedrock_simple';
+    const NOTE_KEY = 'mc_note_bedrock';
     const DIM = { overworld: '🌍 地上', the_nether: '🔥 ネザー', the_end: '🌌 エンド' };
     let coords = JSON.parse(localStorage.getItem(KEY) || '[]');
     let favOnly = false;
-    document.getElementById('note').value = localStorage.getItem('mc_note') || '';
+    document.getElementById('note').value = localStorage.getItem(NOTE_KEY) || '';
 
     const r = (v) => Math.round(Number(v) || 0);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
@@ -80,9 +81,9 @@
     }
 
     function parseCoord(text) {
-      if (/nether/i.test(text)) dim.value = 'the_nether';
-      else if (/end/i.test(text)) dim.value = 'the_end';
-      else if (/overworld/i.test(text)) dim.value = 'overworld';
+      if (/ネザー|nether/i.test(text)) dim.value = 'the_nether';
+      else if (/エンド|\bend\b/i.test(text)) dim.value = 'the_end';
+      else if (/地上|overworld/i.test(text)) dim.value = 'overworld';
       const nums = text.match(/-?\d+(?:\.\d+)?/g);
       if (nums && nums.length >= 3) {
         x.value = r(nums[0]); y.value = r(nums[1]); z.value = r(nums[2]);
@@ -113,7 +114,7 @@
     function copyTp(id) {
       const c = coords.find((item) => item.id === id);
       if (!c) return;
-      navigator.clipboard?.writeText(`/execute in minecraft:${c.dimension} run tp @s ${c.x} ${c.y} ${c.z}`);
+      navigator.clipboard?.writeText(`/tp @s ${c.x} ${c.y} ${c.z}`);
     }
 
     function toggleFav(id) {
@@ -165,7 +166,7 @@
               ${c.tags.length ? `<div class="flex gap-1 flex-wrap">${c.tags.map((t) => `<span class="text-[11px] bg-[#1b1918] border border-[#383431] px-1.5 py-0.5 rounded text-[#b8b0a6]">#${esc(t)}</span>`).join('')}</div>` : ''}
             </div>
             <div class="flex flex-col gap-1 shrink-0 text-xs">
-              <button onclick="copyTp(${c.id})" class="bg-[#312e2c] border border-[#3d3936] px-2 py-1 rounded cursor-pointer">コピー</button>
+              <button onclick="copyTp(${c.id})" class="bg-[#312e2c] border border-[#3d3936] px-2 py-1 rounded cursor-pointer" title="/tp @s X Y Z をコピー">コピー</button>
               <button onclick="removeCoord(${c.id})" class="bg-[#473636] text-[#d4abab] px-2 py-1 rounded cursor-pointer">削除</button>
             </div>
           </div>`;
