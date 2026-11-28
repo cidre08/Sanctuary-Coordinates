@@ -3,198 +3,66 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>マイクラ座標メモ帳（統合版）</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    /* オートフィルで入力欄が白くなるのを防ぐ */
-    input:-webkit-autofill,
-    input:-webkit-autofill:hover,
-    input:-webkit-autofill:focus {
-      -webkit-box-shadow: 0 0 0 1000px #1b1918 inset !important;
-      -webkit-text-fill-color: #e6dfd5 !important;
-      caret-color: #e6dfd5;
-    }
-  </style>
+  <title>座標テスト</title>
 </head>
-<body class="bg-[#1b1918] text-[#e6dfd5] min-h-screen p-4">
-  <div class="max-w-2xl mx-auto space-y-3">
-    <header class="flex items-center justify-between border-b border-[#383431] pb-2">
-      <h1 class="font-bold text-base">🌿 マイクラ座標メモ帳 <span class="text-xs font-normal text-[#a3b19b]">統合版</span></h1>
-      <button type="button" onclick="clearAll()" class="bg-[#473636] text-[#d4abab] text-xs px-2.5 py-1 rounded cursor-pointer">全消去</button>
-    </header>
-
-    <form id="coordForm" autocomplete="off" onsubmit="addCoord(event)" class="bg-[#262321] border border-[#383431] rounded-xl p-3 space-y-2 text-xs">
-      <input id="paste" autocomplete="off" oninput="parseCoord(this.value)" placeholder="座標や /tp をコピペで自動入力（例: 120, 64, -240 / 小数は四捨五入）"
-        class="w-full bg-[#1b1918] border border-[#383431] rounded px-2.5 py-1.5 font-mono">
-      <div class="flex gap-2">
-        <input id="placeName" name="mc_place_name" autocomplete="off" required placeholder="場所の名前"
-          class="flex-1 bg-[#1b1918] border border-[#383431] rounded px-2.5 py-1.5">
-        <select id="dim" class="bg-[#1b1918] border border-[#383431] rounded px-2 py-1.5">
-          <option value="overworld">🌍 地上</option>
-          <option value="the_nether">🔥 ネザー</option>
-          <option value="the_end">🌌 エンド</option>
-        </select>
-      </div>
-      <div class="grid grid-cols-3 gap-2">
-        <input id="x" type="number" step="any" autocomplete="off" required placeholder="X" class="bg-[#1b1918] border border-[#383431] rounded px-2 py-1.5 font-mono">
-        <input id="y" type="number" step="any" autocomplete="off" required placeholder="Y" class="bg-[#1b1918] border border-[#383431] rounded px-2 py-1.5 font-mono">
-        <input id="z" type="number" step="any" autocomplete="off" required placeholder="Z" class="bg-[#1b1918] border border-[#383431] rounded px-2 py-1.5 font-mono">
-      </div>
-      <div class="flex gap-2">
-        <input id="tags" autocomplete="off" placeholder="タグ（カンマ区切り）" class="flex-1 bg-[#1b1918] border border-[#383431] rounded px-2.5 py-1.5">
-        <input id="memo" autocomplete="off" placeholder="メモ" class="flex-1 bg-[#1b1918] border border-[#383431] rounded px-2.5 py-1.5">
-      </div>
-      <div class="flex items-center justify-between pt-1">
-        <label class="flex items-center gap-1 cursor-pointer">
-          <input id="fav" type="checkbox"> ⭐ お気に入り
-        </label>
-        <button type="submit" class="bg-[#a3b19b] text-[#1b1918] font-semibold px-4 py-1.5 rounded cursor-pointer">保存</button>
-      </div>
-    </form>
-
-    <div class="flex gap-2 text-xs">
-      <input id="q" autocomplete="off" oninput="render()" placeholder="検索..." class="flex-1 bg-[#262321] border border-[#383431] rounded px-2.5 py-1.5">
-      <select id="filterDim" onchange="render()" class="bg-[#262321] border border-[#383431] rounded px-2 py-1.5">
-        <option value="all">全次元</option>
-        <option value="overworld">🌍 地上</option>
-        <option value="the_nether">🔥 ネザー</option>
-        <option value="the_end">🌌 エンド</option>
-      </select>
-      <button type="button" id="favOnlyBtn" onclick="toggleFavFilter()" class="bg-[#312e2c] border border-[#383431] px-2.5 py-1.5 rounded cursor-pointer">⭐</button>
-    </div>
-
-    <div id="list" class="space-y-2"></div>
-
-    <details class="bg-[#262321] border border-[#383431] rounded-xl p-3 text-xs text-[#b8b0a6]">
-      <summary class="cursor-pointer font-medium text-[#d4c5b9]">⛏️ 鉱石Y値目安（統合版） & 自由メモ</summary>
-      <p class="mt-2 leading-relaxed">
-        ダイヤ <code>-58</code> / レッドストーン <code>-59</code> / 古代の残骸 <code>15</code> / 金 <code>-16</code> / ラピス <code>0</code> / 鉄 <code>16</code> / 銅 <code>48</code> / エメラルド <code>232</code>
-      </p>
-      <textarea id="note" rows="2" oninput="localStorage.setItem('mc_note_bedrock', this.value)" placeholder="自由メモ..."
-        class="mt-2 w-full bg-[#1b1918] border border-[#383431] rounded p-2 text-xs text-[#e6dfd5]"></textarea>
-    </details>
+<body style="background:#1b1918; color:#e6dfd5; font-family:sans-serif; padding:16px;">
+  <h3>マイクラ座標メモ帳（テスト版）</h3>
+  <div id="debug" style="padding:8px; margin-bottom:10px; background:#2b2725; border:1px solid #555;">
+    初期表示: スクリプト未実行
   </div>
 
+  <div style="display:flex; flex-direction:column; gap:8px; max-width:500px;">
+    <input id="tName" type="text" placeholder="場所の名前（例: 仮拠点）" style="padding:8px; background:#fff; color:#000;">
+    <input id="tX" type="text" placeholder="X" style="padding:8px; background:#fff; color:#000;">
+    <input id="tY" type="text" placeholder="Y" style="padding:8px; background:#fff; color:#000;">
+    <input id="tZ" type="text" placeholder="Z" style="padding:8px; background:#fff; color:#000;">
+    <button id="tSave" type="button" style="padding:10px; background:#a3b19b; color:#1b1918; font-weight:bold; cursor:pointer;">
+      保存
+    </button>
+  </div>
+
+  <div id="tList" style="margin-top:16px;"></div>
+
   <script>
-    const KEY = 'mc_coords_bedrock_simple';
-    const NOTE_KEY = 'mc_note_bedrock';
-    const DIM = { overworld: '🌍 地上', the_nether: '🔥 ネザー', the_end: '🌌 エンド' };
-    let coords = JSON.parse(localStorage.getItem(KEY) || '[]');
-    let favOnly = false;
-    document.getElementById('note').value = localStorage.getItem(NOTE_KEY) || '';
+    const debugBox = document.getElementById('debug');
+    const tName = document.getElementById('tName');
+    const tX = document.getElementById('tX');
+    const tY = document.getElementById('tY');
+    const tZ = document.getElementById('tZ');
+    const tSave = document.getElementById('tSave');
+    const tList = document.getElementById('tList');
 
-    const el = (id) => document.getElementById(id);
-    const r = (v) => Math.round(Number(v) || 0);
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    debugBox.textContent = '初期表示: JSは正常に動いています';
 
-    function save() {
-      localStorage.setItem(KEY, JSON.stringify(coords));
-      render();
+    let items = [];
+
+    function renderTest() {
+      tList.innerHTML = items.map((it) =>
+        `<div style="padding:8px; margin-bottom:6px; background:#262321; border:1px solid #444;">
+          <b>${it.name}</b> — X: ${it.x}, Y: ${it.y}, Z: ${it.z}
+        </div>`
+      ).join('');
     }
 
-    function parseCoord(text) {
-      if (/ネザー|nether/i.test(text)) el('dim').value = 'the_nether';
-      else if (/エンド|\bend\b/i.test(text)) el('dim').value = 'the_end';
-      else if (/地上|overworld/i.test(text)) el('dim').value = 'overworld';
-      const nums = text.match(/-?\d+(?:\.\d+)?/g);
-      if (nums && nums.length >= 3) {
-        el('x').value = r(nums[0]);
-        el('y').value = r(nums[1]);
-        el('z').value = r(nums[2]);
+    tSave.addEventListener('click', function () {
+      const nameVal = tName.value.trim();
+      if (!nameVal) {
+        debugBox.textContent = 'エラー: 場所の名前が空です';
+        return;
       }
-    }
-
-    function addCoord(e) {
-      e.preventDefault();
-      coords.unshift({
-        id: Date.now() + Math.random(),
-        name: el('placeName').value.trim(),
-        dimension: el('dim').value,
-        x: r(el('x').value),
-        y: r(el('y').value),
-        z: r(el('z').value),
-        tags: el('tags').value.split(',').map((t) => t.trim()).filter(Boolean),
-        memo: el('memo').value.trim(),
-        fav: el('fav').checked
+      items.unshift({
+        name: nameVal,
+        x: tX.value || '0',
+        y: tY.value || '0',
+        z: tZ.value || '0'
       });
-      e.target.reset();
-      save();
-    }
-
-    function convertText(c) {
-      if (c.dimension === 'overworld') return `🔥 ネザー目安: ${Math.round(c.x / 8)}, ${Math.round(c.z / 8)}`;
-      if (c.dimension === 'the_nether') return `🌍 地上目安: ${Math.round(c.x * 8)}, ${Math.round(c.z * 8)}`;
-      return '';
-    }
-
-    function copyTp(id, btn) {
-      const c = coords.find((item) => item.id === id);
-      if (!c) return;
-      navigator.clipboard?.writeText(`/tp @s ${c.x} ${c.y} ${c.z}`);
-      if (btn) {
-        const prev = btn.textContent;
-        btn.textContent = '済!';
-        setTimeout(() => { btn.textContent = prev; }, 1000);
-      }
-    }
-
-    function toggleFav(id) {
-      coords = coords.map((c) => c.id === id ? { ...c, fav: !c.fav } : c);
-      save();
-    }
-
-    function removeCoord(id) {
-      coords = coords.filter((c) => c.id !== id);
-      save();
-    }
-
-    function clearAll() {
-      if (!coords.length || !confirm('すべて削除しますか？')) return;
-      coords = [];
-      save();
-    }
-
-    function toggleFavFilter() {
-      favOnly = !favOnly;
-      el('favOnlyBtn').className = favOnly
-        ? 'bg-[#a3b19b] text-[#1b1918] px-2.5 py-1.5 rounded cursor-pointer'
-        : 'bg-[#312e2c] border border-[#383431] px-2.5 py-1.5 rounded cursor-pointer';
-      render();
-    }
-
-    function render() {
-      const word = el('q').value.trim().toLowerCase();
-      const d = el('filterDim').value;
-      const items = coords.filter((c) =>
-        (!favOnly || c.fav) &&
-        (d === 'all' || c.dimension === d) &&
-        (!word || [c.name, c.memo, ...c.tags].join(' ').toLowerCase().includes(word))
-      );
-
-      el('list').innerHTML = items.length ? items.map((c) => {
-        const conv = convertText(c);
-        return `
-          <div class="bg-[#262321] border border-[#383431] rounded-xl p-3 flex justify-between gap-2">
-            <div class="space-y-1 min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <button type="button" onclick="toggleFav(${c.id})" class="cursor-pointer">${c.fav ? '⭐' : '☆'}</button>
-                <span class="font-bold text-sm break-all">${esc(c.name)}</span>
-                <span class="text-[11px] bg-[#1b1918] border border-[#383431] px-2 py-0.5 rounded">${DIM[c.dimension]}</span>
-              </div>
-              <div class="font-mono text-xs text-[#a3b19b]">X: ${c.x} Y: ${c.y} Z: ${c.z}</div>
-              ${conv ? `<div class="font-mono text-[11px] text-[#d4c5b9]">${esc(conv)}</div>` : ''}
-              ${c.memo ? `<div class="text-xs text-[#b8b0a6] break-words">${esc(c.memo)}</div>` : ''}
-              ${c.tags.length ? `<div class="flex gap-1 flex-wrap">${c.tags.map((t) => `<span class="text-[11px] bg-[#1b1918] border border-[#383431] px-1.5 py-0.5 rounded text-[#b8b0a6]">#${esc(t)}</span>`).join('')}</div>` : ''}
-            </div>
-            <div class="flex flex-col gap-1 shrink-0 text-xs">
-              <button type="button" onclick="copyTp(${c.id}, this)" class="bg-[#312e2c] border border-[#3d3936] px-2 py-1 rounded cursor-pointer" title="/tp @s X Y Z をコピー">コピー</button>
-              <button type="button" onclick="removeCoord(${c.id})" class="bg-[#473636] text-[#d4abab] px-2 py-1 rounded cursor-pointer">削除</button>
-            </div>
-          </div>`;
-      }).join('') : `<div class="bg-[#262321] border border-[#383431] rounded-xl p-5 text-center text-xs text-[#9c9389]">座標がありません</div>`;
-    }
-
-    render();
+      renderTest();
+      debugBox.textContent = '成功: 「' + nameVal + '」を追加しました（合計 ' + items.length + ' 件）';
+      tName.value = '';
+      tX.value = '';
+      tY.value = '';
+      tZ.value = '';
+    });
   </script>
 </body>
 </html>
