@@ -1,1142 +1,178 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>マイクラ座標メモ帳</title>
-
-    <link rel="apple-touch-icon" href="./icon.png">
-    <link rel="icon" type="image/png" href="./icon.png">
-
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        body {
-            background-color: #1b1918;
-            color: #e6dfd5;
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        }
-        .custom-card {
-            background-color: #262321;
-            border: 1px solid #383431;
-        }
-        .custom-input {
-            background-color: #1b1918;
-            border: 1px solid #383431;
-            color: #e6dfd5;
-        }
-        .custom-input:focus {
-            border-color: #a3b19b;
-            outline: none;
-        }
-        .custom-btn {
-            background-color: #a3b19b;
-            color: #1b1918;
-            transition: background-color 0.2s;
-        }
-        .custom-btn:hover {
-            background-color: #8da085;
-        }
-        .sub-btn {
-            background-color: #312e2c;
-            color: #d4c5b9;
-            border: 1px solid #383431;
-            transition: background-color 0.2s;
-        }
-        .sub-btn:hover {
-            background-color: #3d3936;
-        }
-        .cancel-btn {
-            background-color: #443e3b;
-            color: #e6dfd5;
-        }
-        .cancel-btn:hover {
-            background-color: #574f4b;
-        }
-        details > summary {
-            list-style: none;
-        }
-        details > summary::-webkit-details-marker {
-            display: none;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>マイクラ座標メモ帳</title>
+  <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="min-h-screen p-2.5 md:p-3 text-base">
-    <div class="max-w-xl mx-auto">
-        <!-- ヘッダー -->
-        <header class="mb-2 relative flex items-center justify-center">
-            <div class="text-center">
-                <h1 class="text-xl font-bold text-[#d4c5b9] mb-0.5">🌿 Sanctuary Coordinates</h1>
-                <p class="text-[#b8b0a6] text-sm">Java版マインクラフト 座標管理メモ</p>
-            </div>
-            
-            <!-- 右上の使い方ボタン -->
-            <div class="absolute right-0 top-1">
-                <button onclick="toggleHelpMenu()" class="sub-btn text-xs px-2.5 py-1 rounded shadow-sm font-medium flex items-center gap-1 border border-[#383431]">
-                    <span>💡</span> 使い方
-                </button>
-            </div>
-        </header>
+<body class="bg-[#1b1918] text-[#e6dfd5] min-h-screen p-4">
+  <div class="max-w-2xl mx-auto space-y-3">
+    <header class="flex items-center justify-between border-b border-[#383431] pb-2">
+      <h1 class="font-bold text-base">🌿 マイクラ座標メモ帳</h1>
+      <button onclick="clearAll()" class="bg-[#473636] text-[#d4abab] text-xs px-2.5 py-1 rounded cursor-pointer">全消去</button>
+    </header>
 
-        <!-- 使い方 & データ・共有パネル（初期は非表示） -->
-        <div id="helpPanel" class="hidden custom-card p-3 rounded-xl shadow-lg mb-2.5 text-xs text-[#d4c5b9] space-y-2.5 border border-[#383431]">
-            <div class="flex justify-between items-center pb-1.5 border-b border-[#383431]">
-                <span class="font-bold text-sm text-[#e6dfd5] flex items-center gap-1"><span>📖</span> このツールの使い方 & 鉱石高度</span>
-                <button onclick="toggleHelpMenu()" class="text-[#b8b0a6] hover:text-[#e6dfd5] px-1 font-medium">✕ 閉じる</button>
-            </div>
-            <div class="space-y-2 text-[#b8b0a6] leading-relaxed">
-                <p><strong class="text-[#e6dfd5]">📍 座標の自動入力:</strong> ゲーム内で <code class="bg-[#1b1918] px-1.5 py-0.5 rounded text-[#e6dfd5]">F3+C</code> を長押ししてコピーしたテキストを貼るだけでXYZが自動入力されます。</p>
-                <p><strong class="text-[#e6dfd5]">📦 アーカイブ機能:</strong> 使わなくなった場所はアーカイブして一覧からスッキリ非表示にできます（後から復元も可能）。</p>
-                <p><strong class="text-[#e6dfd5]">⚠️ 容量と上限:</strong> 座標は最大1,000件まで保存でき、上限（900件）に近づいたり達したりすると警告アラートが表示されます。</p>
-                <p><strong class="text-[#e6dfd5]">⛏️ 鉱石の適正高度(Java版):</strong> ダイヤ <code class="bg-[#1b1918] px-1.5 py-0.5 rounded text-[#e6dfd5]">-58</code> / 鉄 <code class="bg-[#1b1918] px-1.5 py-0.5 rounded text-[#e6dfd5]">16</code> / 金 <code class="bg-[#1b1918] px-1.5 py-0.5 rounded text-[#e6dfd5]">-16</code></p>
-            </div>
-            
-            <!-- 折りたたみ式の詳細設定・管理メニュー -->
-            <details class="group pt-1 border-t border-[#383431]">
-                <summary class="cursor-pointer text-xs font-bold text-[#d4c5b9] py-1 flex items-center justify-between select-none hover:text-[#e6dfd5]">
-                    <span class="flex items-center gap-1">⚙️ 詳細なデータ管理・フォルダ選択・バックアップ</span>
-                    <span class="text-xs text-[#b8b0a6] group-open:rotate-180 transition-transform">▼</span>
-                </summary>
-                <div class="pt-2 space-y-2.5 border-t border-[#383431]/50 mt-1">
-                    
-                    <!-- フォルダ選択バッジ & ボタン -->
-                    <div class="flex items-center justify-between bg-[#1b1918] p-2 rounded-lg border border-[#383431]">
-                        <div class="flex items-center gap-1.5 overflow-hidden pr-2">
-                            <span class="text-xs shrink-0">📂</span>
-                            <span id="folderStatusText" class="text-xs text-[#b8b0a6] truncate font-mono">保存先フォルダ: 未選択</span>
-                        </div>
-                        <div class="flex items-center gap-1 shrink-0">
-                            <button id="reconnectFolderBtn" onclick="reconnectFolder()" class="hidden sub-btn text-xs px-2 py-1 rounded shadow-sm font-bold text-[#a8d0e6]">
-                                再接続
-                            </button>
-                            <button onclick="selectTargetFolder()" class="custom-btn text-xs px-2.5 py-1 rounded shadow-sm font-bold">
-                                フォルダを選択
-                            </button>
-                        </div>
-                    </div>
+    <form onsubmit="addCoord(event)" class="bg-[#262321] border border-[#383431] rounded-xl p-3 space-y-2 text-xs">
+      <input id="paste" oninput="parseCoord(this.value)" placeholder="F3+C / /tp コピペで自動入力"
+        class="w-full bg-[#1b1918] border border-[#383431] rounded px-2.5 py-1.5 font-mono">
+      <div class="flex gap-2">
+        <input id="name" required placeholder="場所の名前" class="flex-1 bg-[#1b1918] border border-[#383431] rounded px-2.5 py-1.5">
+        <select id="dim" class="bg-[#1b1918] border border-[#383431] rounded px-2 py-1.5">
+          <option value="overworld">🌍 地上</option>
+          <option value="the_nether">🔥 ネザー</option>
+          <option value="the_end">🌌 エンド</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <input id="x" type="number" step="any" required placeholder="X" class="bg-[#1b1918] border border-[#383431] rounded px-2 py-1.5 font-mono">
+        <input id="y" type="number" step="any" required placeholder="Y" class="bg-[#1b1918] border border-[#383431] rounded px-2 py-1.5 font-mono">
+        <input id="z" type="number" step="any" required placeholder="Z" class="bg-[#1b1918] border border-[#383431] rounded px-2 py-1.5 font-mono">
+      </div>
+      <div class="flex gap-2">
+        <input id="tags" placeholder="タグ（カンマ区切り）" class="flex-1 bg-[#1b1918] border border-[#383431] rounded px-2.5 py-1.5">
+        <input id="memo" placeholder="メモ" class="flex-1 bg-[#1b1918] border border-[#383431] rounded px-2.5 py-1.5">
+      </div>
+      <div class="flex items-center justify-between pt-1">
+        <label class="flex items-center gap-1 cursor-pointer">
+          <input id="fav" type="checkbox"> ⭐ お気に入り
+        </label>
+        <button class="bg-[#a3b19b] text-[#1b1918] font-semibold px-4 py-1.5 rounded cursor-pointer">保存</button>
+      </div>
+    </form>
 
-                    <div class="flex items-center justify-between">
-                        <div class="flex gap-1.5">
-                            <button onclick="openCategoryManager()" class="sub-btn text-xs px-2.5 py-1 rounded shadow-sm font-medium flex items-center gap-1 text-[#d4c5b9]">
-                                <span>🏷️</span> カテゴリ管理
-                            </button>
-                            <button onclick="openArchiveModal()" class="sub-btn text-xs px-2.5 py-1 rounded shadow-sm font-medium flex items-center gap-1 text-[#d4a037]">
-                                <span>📦</span> アーカイブ一覧 (<span id="archiveCountBadge">0</span>)
-                            </button>
-                        </div>
-                        <button onclick="exportShareUrl()" class="sub-btn text-xs px-2.5 py-1 rounded shadow-sm font-medium flex items-center gap-1 text-[#a8d0e6]">
-                            <span>🔗</span> 共有用URL
-                        </button>
-                    </div>
-                    <div class="flex items-center gap-1.5 justify-end">
-                        <button onclick="exportData()" class="sub-btn text-xs px-2.5 py-1 rounded shadow-sm font-medium flex items-center gap-1">
-                            <span>💾</span> 手動バックアップ保存
-                        </button>
-                        <button onclick="document.getElementById('importFile').click()" class="sub-btn text-xs px-2.5 py-1 rounded shadow-sm font-medium flex items-center gap-1">
-                            <span>📂</span> 読込
-                        </button>
-                        <input type="file" id="importFile" class="hidden" accept=".json" onchange="importData(event)">
-                    </div>
-                </div>
-            </details>
-        </div>
-
-        <!-- 隠し保持用（計算用） -->
-        <input type="hidden" id="currentX">
-        <input type="hidden" id="currentZ">
-
-        <!-- 容量警告バナー（上限1000件に向けて） -->
-        <div id="storageWarningBanner" class="hidden custom-card p-2.5 rounded-xl shadow-lg mb-2.5 bg-[#362f2b] border-[#594539] text-xs text-[#e6bc9c] flex items-center justify-between">
-            <div class="flex items-center gap-1.5">
-                <span>⚠️</span>
-                <span id="storageWarningText">保存件数が上限の1,000件に近づいています。不要なデータの削除やアーカイブを行ってください。</span>
-            </div>
-            <span id="storageCountText" class="font-mono font-bold shrink-0 ml-2">0 / 1000件</span>
-        </div>
-
-        <!-- 入力・編集フォーム -->
-        <div class="custom-card p-2.5 rounded-xl shadow-lg mb-2.5">
-            <h2 id="formTitle" class="text-sm font-bold mb-1.5 text-[#d4c5b9] flex items-center gap-1">
-                <span>📍</span> 新しい場所を記録する
-            </h2>
-            <form id="coordForm" class="space-y-2 text-sm">
-                
-                <!-- 座標一括ペースト機能 ＆ ヒント -->
-                <div class="bg-[#1b1918] p-1.5 rounded-lg border border-[#383431]">
-                    <div class="flex justify-between items-center mb-0.5">
-                        <label class="font-medium text-[#b8b0a6] text-xs">✨ 座標をここにコピペ（自動でXYZに振り分け）</label>
-                        <span class="text-[11px] text-[#b8b0a6]/70 bg-[#262321] px-1.5 py-0.2 rounded border border-[#383431]">F3+C長押し可</span>
-                    </div>
-                    <input type="text" id="pasteCoord" placeholder="例: /tp 100 64 -200" 
-                        class="w-full custom-input rounded px-2.5 py-1 text-sm font-mono">
-                </div>
-
-                <!-- 場所の名前 & カテゴリ & カラー選択 -->
-                <div>
-                    <label class="block font-medium text-[#d4c5b9] mb-0.5 text-sm">場所の名前 / カテゴリ / カラー選択</label>
-                    <div class="flex gap-1.5 items-center">
-                        <!-- 場所の名前 -->
-                        <input type="text" id="name" required placeholder="例: 鉄鉱脈・自動炉" 
-                            class="flex-[5] min-w-0 custom-input rounded px-2.5 py-1 text-[#e6dfd5] text-sm h-[34px]">
-                        
-                        <!-- カテゴリ選択 -->
-                        <select id="category" onchange="handleCategoryChange(event)" class="flex-[3] custom-input rounded px-2 py-1 text-xs h-[34px]">
-                            <!-- 動的に生成されます -->
-                        </select>
-                        
-                        <!-- カラー選択ボタン -->
-                        <div class="relative flex-[2]">
-                            <button type="button" id="colorPickerBtn" onclick="toggleColorMenu(event)" 
-                                class="custom-input rounded px-2 h-[34px] w-full flex items-center justify-between cursor-pointer hover:border-[#a3b19b] transition text-xs text-[#e6dfd5]" title="カラー選択">
-                                <span class="truncate">カラー選択</span>
-                                <div id="colorPickerPreview" class="w-3.5 h-3.5 rounded-sm border border-[#555] shrink-0 ml-1" style="background-color: transparent;"></div>
-                            </button>
-                            
-                            <!-- カラーパレットメニュー -->
-                            <div id="colorMenu" class="hidden absolute right-0 mt-1 z-50 bg-[#262321] border border-[#383431] rounded-lg shadow-xl p-1.5 space-y-1 w-24">
-                                <div class="text-[11px] text-[#b8b0a6] text-center font-bold pb-0.5 border-b border-[#383431]">カラー選択</div>
-                                <div onclick="selectColor('none')" class="h-5 rounded cursor-pointer flex items-center justify-center text-xs text-[#b8b0a6] bg-[#1b1918] hover:bg-[#312e2c] border border-[#383431]">なし</div>
-                                <div onclick="selectColor('#b86542')" class="h-4 rounded cursor-pointer hover:opacity-85 transition" style="background-color: #b86542;" title="テラコッタ赤"></div>
-                                <div onclick="selectColor('#9c4442')" class="h-4 rounded cursor-pointer hover:opacity-85 transition" style="background-color: #9c4442;" title="くすみレッド"></div>
-                                <div onclick="selectColor('#d4a037')" class="h-4 rounded cursor-pointer hover:opacity-85 transition" style="background-color: #d4a037;" title="マスタード"></div>
-                                <div onclick="selectColor('#728a53')" class="h-4 rounded cursor-pointer hover:opacity-85 transition" style="background-color: #728a53;" title="セージ緑"></div>
-                                <div onclick="selectColor('#528b82')" class="h-4 rounded cursor-pointer hover:opacity-85 transition" style="background-color: #528b82;" title="ターコイズ"></div>
-                                <div onclick="selectColor('#3d6285')" class="h-4 rounded cursor-pointer hover:opacity-85 transition" style="background-color: #3d6285;" title="ディープブルー"></div>
-                                <div onclick="selectColor('#8f6b8a')" class="h-4 rounded cursor-pointer hover:opacity-85 transition" style="background-color: #8f6b8a;" title="モーヴ紫"></div>
-                                <div onclick="selectColor('#c46d84')" class="h-4 rounded cursor-pointer hover:opacity-85 transition" style="background-color: #c46d84;" title="ローズピンク"></div>
-                                <div onclick="selectColor('#8a624a')" class="h-4 rounded cursor-pointer hover:opacity-85 transition" style="background-color: #8a624a;" title="ウォームブラウン"></div>
-                                <div onclick="selectColor('#3e444a')" class="h-4 rounded cursor-pointer hover:opacity-85 transition" style="background-color: #3e444a;" title="ダークチャコール"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- X Y Z 座標 & ディメンション -->
-                <div>
-                    <label class="block font-medium text-[#d4c5b9] mb-0.5 text-sm">座標 & ディメンション</label>
-                    <div class="grid grid-cols-4 gap-1.5">
-                        <div>
-                            <input type="number" id="x" required placeholder="X" 
-                                class="w-full custom-input rounded px-2.5 py-1 font-mono text-sm font-semibold">
-                        </div>
-                        <div>
-                            <input type="number" id="y" required placeholder="Y" 
-                                class="w-full custom-input rounded px-2.5 py-1 font-mono text-sm font-semibold">
-                        </div>
-                        <div>
-                            <input type="number" id="z" required placeholder="Z" 
-                                class="w-full custom-input rounded px-2.5 py-1 font-mono text-sm font-semibold">
-                        </div>
-                        <div>
-                            <select id="dimension" class="custom-input w-full rounded px-1.5 py-1 text-sm h-[34px]">
-                                <option value="overworld">通常</option>
-                                <option value="nether">ネザー</option>
-                                <option value="end">エンド</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- タグ & メモ -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    <div>
-                        <input type="text" id="tags" placeholder="タグ (例: 拠点, 村)" 
-                            class="w-full custom-input rounded px-2.5 py-1 text-sm">
-                    </div>
-                    <div>
-                        <input type="text" id="memo" placeholder="メモ (任意)" 
-                            class="w-full custom-input rounded px-2.5 py-1 text-sm">
-                    </div>
-                </div>
-
-                <!-- ボタン -->
-                <div class="flex gap-1.5 pt-0.5">
-                    <button type="submit" id="submitBtn" class="custom-btn flex-1 font-bold py-1.5 px-3 rounded shadow text-sm">
-                        リストに追加する
-                    </button>
-                    <button type="button" id="cancelEditBtn" class="cancel-btn px-3 py-1.5 rounded text-sm hidden" onclick="cancelEdit()">
-                        キャンセル
-                    </button>
-                </div>
-            </form>
-        </div>
-
-        <!-- 一覧表示セクション -->
-        <div>
-            <div class="flex justify-between items-center mb-1">
-                <h2 class="text-sm font-bold text-[#d4c5b9]">記録した座標一覧</h2>
-            </div>
-            
-            <!-- 検索 & フィルター & ソートバー -->
-            <div class="space-y-1.5 mb-2">
-                <input type="text" id="searchQuery" placeholder="🔍 名前・タグ・メモで検索..." oninput="currentPage=1; renderList()" 
-                    class="w-full custom-input rounded px-2.5 py-1 text-sm">
-                <div class="grid grid-cols-3 gap-1.5">
-                    <select id="filterDim" class="custom-input rounded px-2 py-1 text-xs text-[#e6dfd5]" onchange="currentPage=1; renderList()">
-                        <option value="all">すべてのディメンション</option>
-                        <option value="overworld">オーバーワールド</option>
-                        <option value="nether">ネザー</option>
-                        <option value="end">ジ・エンド</option>
-                    </select>
-                    <select id="filterCategory" class="custom-input rounded px-2 py-1 text-xs text-[#e6dfd5]" onchange="currentPage=1; renderList()">
-                        <!-- 動的に生成されます -->
-                    </select>
-                    <select id="sortOrder" class="custom-input rounded px-2 py-1 text-xs text-[#e6dfd5]" onchange="currentPage=1; renderList()">
-                        <option value="newest">新着順 (新しい順)</option>
-                        <option value="oldest">古い順</option>
-                        <option value="name">名前順 (あいうえお)</option>
-                    </select>
-                </div>
-            </div>
-
-            <div id="coordList" class="space-y-2 text-sm">
-                <!-- JavaScriptでここにリストが挿入されます -->
-            </div>
-
-            <!-- ページネーションコントロール -->
-            <div id="paginationContainer" class="flex items-center justify-between mt-2 px-1 text-xs text-[#b8b0a6] hidden">
-                <button id="prevPageBtn" onclick="changePage(-1)" class="sub-btn px-3 py-1 rounded font-medium disabled:opacity-40">◀ 前の20件</button>
-                <span id="pageInfoText" class="font-mono">1 / 1 ページ</span>
-                <button id="nextPageBtn" onclick="changePage(1)" class="sub-btn px-3 py-1 rounded font-medium disabled:opacity-40">次の20件 ▶</button>
-            </div>
-        </div>
+    <div class="flex gap-2 text-xs">
+      <input id="q" oninput="render()" placeholder="検索..." class="flex-1 bg-[#262321] border border-[#383431] rounded px-2.5 py-1.5">
+      <select id="filterDim" onchange="render()" class="bg-[#262321] border border-[#383431] rounded px-2 py-1.5">
+        <option value="all">全次元</option>
+        <option value="overworld">🌍 地上</option>
+        <option value="the_nether">🔥 ネザー</option>
+        <option value="the_end">🌌 エンド</option>
+      </select>
+      <button id="favOnlyBtn" onclick="toggleFavFilter()" class="bg-[#312e2c] border border-[#383431] px-2.5 py-1.5 rounded cursor-pointer">⭐</button>
     </div>
 
-    <!-- カスタムカテゴリ追加モーダル -->
-    <div id="addCategoryModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3">
-        <div class="custom-card p-4 rounded-xl shadow-2xl max-w-sm w-full space-y-3 border border-[#383431]">
-            <div class="flex justify-between items-center pb-2 border-b border-[#383431]">
-                <span class="font-bold text-sm text-[#e6dfd5]">🏷️ 新しいカテゴリを追加</span>
-                <button onclick="closeAddCategoryModal()" class="text-[#b8b0a6] hover:text-[#e6dfd5] text-sm">✕</button>
+    <div id="list" class="space-y-2"></div>
+
+    <details class="bg-[#262321] border border-[#383431] rounded-xl p-3 text-xs text-[#b8b0a6]">
+      <summary class="cursor-pointer font-medium text-[#d4c5b9]">⛏️ 鉱石Y値 & 自由メモ</summary>
+      <p class="mt-2 leading-relaxed">
+        ダイヤ <code>-58</code> / レッドストーン <code>-59</code> / 古代の残骸 <code>15</code> / 金 <code>-16</code> / ラピス <code>0</code> / 鉄 <code>16</code> / 銅 <code>48</code> / エメラルド <code>232</code>
+      </p>
+      <textarea id="note" rows="2" oninput="localStorage.setItem('mc_note', this.value)" placeholder="自由メモ..."
+        class="mt-2 w-full bg-[#1b1918] border border-[#383431] rounded p-2 text-xs text-[#e6dfd5]"></textarea>
+    </details>
+  </div>
+
+  <script>
+    const KEY = 'mc_coords_simple';
+    const DIM = { overworld: '🌍 地上', the_nether: '🔥 ネザー', the_end: '🌌 エンド' };
+    let coords = JSON.parse(localStorage.getItem(KEY) || '[]');
+    let favOnly = false;
+    document.getElementById('note').value = localStorage.getItem('mc_note') || '';
+
+    const r = (v) => Math.round(Number(v) || 0);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify(coords));
+      render();
+    }
+
+    function parseCoord(text) {
+      if (/nether/i.test(text)) dim.value = 'the_nether';
+      else if (/end/i.test(text)) dim.value = 'the_end';
+      else if (/overworld/i.test(text)) dim.value = 'overworld';
+      const nums = text.match(/-?\d+(?:\.\d+)?/g);
+      if (nums && nums.length >= 3) {
+        x.value = r(nums[0]); y.value = r(nums[1]); z.value = r(nums[2]);
+      }
+    }
+
+    function addCoord(e) {
+      e.preventDefault();
+      coords.unshift({
+        id: Date.now() + Math.random(),
+        name: name.value.trim(),
+        dimension: dim.value,
+        x: r(x.value), y: r(y.value), z: r(z.value),
+        tags: tags.value.split(',').map((t) => t.trim()).filter(Boolean),
+        memo: memo.value.trim(),
+        fav: fav.checked
+      });
+      e.target.reset();
+      save();
+    }
+
+    function convertText(c) {
+      if (c.dimension === 'overworld') return `🔥 ネザー目安: ${Math.round(c.x / 8)}, ${Math.round(c.z / 8)}`;
+      if (c.dimension === 'the_nether') return `🌍 地上目安: ${Math.round(c.x * 8)}, ${Math.round(c.z * 8)}`;
+      return '';
+    }
+
+    function copyTp(id) {
+      const c = coords.find((item) => item.id === id);
+      if (!c) return;
+      navigator.clipboard?.writeText(`/execute in minecraft:${c.dimension} run tp @s ${c.x} ${c.y} ${c.z}`);
+    }
+
+    function toggleFav(id) {
+      coords = coords.map((c) => c.id === id ? { ...c, fav: !c.fav } : c);
+      save();
+    }
+
+    function removeCoord(id) {
+      coords = coords.filter((c) => c.id !== id);
+      save();
+    }
+
+    function clearAll() {
+      if (!coords.length || !confirm('すべて削除しますか？')) return;
+      coords = [];
+      save();
+    }
+
+    function toggleFavFilter() {
+      favOnly = !favOnly;
+      favOnlyBtn.className = favOnly
+        ? 'bg-[#a3b19b] text-[#1b1918] px-2.5 py-1.5 rounded cursor-pointer'
+        : 'bg-[#312e2c] border border-[#383431] px-2.5 py-1.5 rounded cursor-pointer';
+      render();
+    }
+
+    function render() {
+      const word = q.value.trim().toLowerCase();
+      const d = filterDim.value;
+      const items = coords.filter((c) =>
+        (!favOnly || c.fav) &&
+        (d === 'all' || c.dimension === d) &&
+        (!word || [c.name, c.memo, ...c.tags].join(' ').toLowerCase().includes(word))
+      );
+
+      list.innerHTML = items.length ? items.map((c) => {
+        const conv = convertText(c);
+        return `
+          <div class="bg-[#262321] border border-[#383431] rounded-xl p-3 flex justify-between gap-2">
+            <div class="space-y-1 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <button onclick="toggleFav(${c.id})" class="cursor-pointer">${c.fav ? '⭐' : '☆'}</button>
+                <span class="font-bold text-sm break-all">${esc(c.name)}</span>
+                <span class="text-[11px] bg-[#1b1918] border border-[#383431] px-2 py-0.5 rounded">${DIM[c.dimension]}</span>
+              </div>
+              <div class="font-mono text-xs text-[#a3b19b]">X: ${c.x} Y: ${c.y} Z: ${c.z}</div>
+              ${conv ? `<div class="font-mono text-[11px] text-[#d4c5b9]">${esc(conv)}</div>` : ''}
+              ${c.memo ? `<div class="text-xs text-[#b8b0a6] break-words">${esc(c.memo)}</div>` : ''}
+              ${c.tags.length ? `<div class="flex gap-1 flex-wrap">${c.tags.map((t) => `<span class="text-[11px] bg-[#1b1918] border border-[#383431] px-1.5 py-0.5 rounded text-[#b8b0a6]">#${esc(t)}</span>`).join('')}</div>` : ''}
             </div>
-            <div class="space-y-2 text-xs">
-                <div>
-                    <label class="block text-[#b8b0a6] mb-1">カテゴリ名</label>
-                    <input type="text" id="newCatName" placeholder="例: 村人取引所" class="w-full custom-input rounded px-2.5 py-1.5 text-sm">
-                </div>
-                <div>
-                    <label class="block text-[#b8b0a6] mb-1">アイコン絵文字 (1文字)</label>
-                    <input type="text" id="newCatIcon" value="🏷️" maxlength="2" class="w-full custom-input rounded px-2.5 py-1.5 text-sm">
-                </div>
+            <div class="flex flex-col gap-1 shrink-0 text-xs">
+              <button onclick="copyTp(${c.id})" class="bg-[#312e2c] border border-[#3d3936] px-2 py-1 rounded cursor-pointer">コピー</button>
+              <button onclick="removeCoord(${c.id})" class="bg-[#473636] text-[#d4abab] px-2 py-1 rounded cursor-pointer">削除</button>
             </div>
-            <div class="flex gap-2 pt-2">
-                <button onclick="saveNewCategory()" class="custom-btn flex-1 font-bold py-1.5 px-3 rounded text-xs">追加する</button>
-                <button onclick="closeAddCategoryModal()" class="sub-btn py-1.5 px-3 rounded text-xs">キャンセル</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- カスタムカテゴリ管理モーダル -->
-    <div id="categoryManagerModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3">
-        <div class="custom-card p-4 rounded-xl shadow-2xl max-w-md w-full space-y-3 border border-[#383431]">
-            <div class="flex justify-between items-center pb-2 border-b border-[#383431]">
-                <span class="font-bold text-sm text-[#e6dfd5]">🏷️ カスタムカテゴリ管理</span>
-                <button onclick="closeCategoryManager()" class="text-[#b8b0a6] hover:text-[#e6dfd5] text-sm">✕</button>
-            </div>
-            <p class="text-xs text-[#b8b0a6]">自分で追加したカテゴリの編集や削除が行えます。</p>
-            <div id="customCategoryList" class="space-y-2 max-h-60 overflow-y-auto text-xs">
-                <!-- JSで動的生成 -->
-            </div>
-            <div class="flex justify-end pt-2 border-t border-[#383431]">
-                <button onclick="closeCategoryManager()" class="sub-btn py-1.5 px-4 rounded text-xs font-medium">閉じる</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- アーカイブ管理モーダル -->
-    <div id="archiveModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3">
-        <div class="custom-card p-4 rounded-xl shadow-2xl max-w-lg w-full space-y-3 border border-[#383431]">
-            <div class="flex justify-between items-center pb-2 border-b border-[#383431]">
-                <span class="font-bold text-sm text-[#e6dfd5] flex items-center gap-1.5"><span>📦</span> アーカイブされた場所 (<span id="modalArchiveCount">0</span>件)</span>
-                <button onclick="closeArchiveModal()" class="text-[#b8b0a6] hover:text-[#e6dfd5] text-sm">✕</button>
-            </div>
-            <p class="text-xs text-[#b8b0a6]">使わなくなった古い拠点や採掘済みの場所です。いつでも通常の一覧へ復元できます。</p>
-            <div id="archiveListContainer" class="space-y-2 max-h-72 overflow-y-auto text-xs pr-1">
-                <!-- JSで動的生成 -->
-            </div>
-            <div class="flex justify-between items-center pt-2 border-t border-[#383431]">
-                <button onclick="clearAllArchived()" class="bg-[#473636] hover:bg-[#5c4444] text-[#d4abab] text-xs px-3 py-1.5 rounded border border-[#5e4545] font-medium">
-                    アーカイブをすべて完全に削除
-                </button>
-                <button onclick="closeArchiveModal()" class="sub-btn py-1.5 px-4 rounded text-xs font-medium">閉じる</button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        let coords = JSON.parse(localStorage.getItem('minecraft_coords_v10')) || [];
-        let editingId = null;
-        let selectedColor = 'none';
-        let activeInputCardId = null;
-        let targetDirectoryHandle = null;
-        let currentPage = 1;
-        const ITEMS_PER_PAGE = 20;
-
-        // デフォルトカテゴリ
-        const defaultCategories = {
-            minerals: { name: '鉱物・金属', icon: '⛏️', class: 'bg-[#382f28] text-[#e6bc9c] border-[#4d4037]' },
-            materials: { name: '原材料', icon: '🧱', class: 'bg-[#33302c] text-[#d4c5b9] border-[#47423d]' },
-            crops: { name: '作物・食料', icon: '🌾', class: 'bg-[#2c362c] text-[#b5d9b5] border-[#3d4d3d]' },
-            create: { name: 'Create・自動化', icon: '⚙️', class: 'bg-[#333029] text-[#e6d0a8] border-[#4d4538]' },
-            base: { name: '拠点・ポータル', icon: '🏡', class: 'bg-[#293033] text-[#a8d0e6] border-[#38454d]' },
-            storage: { name: '収納・施設', icon: '📦', class: 'bg-[#302936] text-[#d0a8e6] border-[#45384d]' },
-            other: { name: 'その他', icon: '🔖', class: 'bg-[#2e2e2e] text-[#cccccc] border-[#424242]' }
-        };
-
-        let customCategories = JSON.parse(localStorage.getItem('minecraft_custom_categories_v10')) || {};
-        let categories = { ...defaultCategories, ...customCategories };
-
-        const form = document.getElementById('coordForm');
-        const coordList = document.getElementById('coordList');
-        const filterDim = document.getElementById('filterDim');
-        const filterCategory = document.getElementById('filterCategory');
-        const sortOrder = document.getElementById('sortOrder');
-        const searchQuery = document.getElementById('searchQuery');
-        const pasteInput = document.getElementById('pasteCoord');
-        const formTitle = document.getElementById('formTitle');
-        const submitBtn = document.getElementById('submitBtn');
-        const cancelEditBtn = document.getElementById('cancelEditBtn');
-        const colorMenu = document.getElementById('colorMenu');
-        const colorPreview = document.getElementById('colorPickerPreview');
-        const helpPanel = document.getElementById('helpPanel');
-        const addCategoryModal = document.getElementById('addCategoryModal');
-        const categoryManagerModal = document.getElementById('categoryManagerModal');
-        const customCategoryList = document.getElementById('customCategoryList');
-        const archiveModal = document.getElementById('archiveModal');
-        const archiveListContainer = document.getElementById('archiveListContainer');
-        const archiveCountBadge = document.getElementById('archiveCountBadge');
-
-        const dimNames = {
-            overworld: { name: 'オーバーワールド', short: '通常', class: 'bg-[#2b332b] text-[#b3c9b0] border-[#3d4d3c]' },
-            nether: { name: 'ネザー', short: 'ネザー', class: 'bg-[#382b2b] text-[#d4abab] border-[#4d3c3c]' },
-            end: { name: 'ジ・エンド', short: 'エンド', class: 'bg-[#312b3b] text-[#c7b5d9] border-[#40384d]' }
-        };
-
-        // --- IndexedDBを用いたフォルダハンドルの永続化 ---
-        const DB_NAME = 'MinecraftCoordsDB_v2';
-        const STORE_NAME = 'settings';
-        const KEY_HANDLE = 'targetDirectoryHandle';
-
-        function saveHandleToIDB(handle) {
-            return new Promise((resolve, reject) => {
-                const request = indexedDB.open(DB_NAME, 1);
-                request.onupgradeneeded = (e) => {
-                    const db = e.target.result;
-                    if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
-                };
-                request.onsuccess = (e) => {
-                    const db = e.target.result;
-                    const tx = db.transaction(STORE_NAME, 'readwrite');
-                    tx.objectStore(STORE_NAME).put(handle, KEY_HANDLE);
-                    tx.oncomplete = () => resolve();
-                    tx.onerror = (err) => reject(err);
-                };
-                request.onerror = (err) => reject(err);
-            });
-        }
-
-        function loadHandleFromIDB() {
-            return new Promise((resolve) => {
-                const request = indexedDB.open(DB_NAME, 1);
-                request.onupgradeneeded = (e) => {
-                    const db = e.target.result;
-                    if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
-                };
-                request.onsuccess = (e) => {
-                    const db = e.target.result;
-                    const tx = db.transaction(STORE_NAME, 'readonly');
-                    const req = tx.objectStore(STORE_NAME).get(KEY_HANDLE);
-                    req.onsuccess = () => resolve(req.result || null);
-                    req.onerror = () => resolve(null);
-                };
-                request.onerror = () => resolve(null);
-            });
-        }
-
-        async function initFolderHandle() {
-            const handle = await loadHandleFromIDB();
-            if (handle) {
-                targetDirectoryHandle = handle;
-                const statusText = document.getElementById('folderStatusText');
-                const reconnectBtn = document.getElementById('reconnectFolderBtn');
-                try {
-                    const opts = { mode: 'readwrite' };
-                    if ((await handle.queryPermission(opts)) === 'granted') {
-                        statusText.textContent = '保存先: ' + handle.name;
-                        statusText.className = 'text-xs text-[#a8d0e6] truncate font-bold font-mono';
-                        reconnectBtn.classList.add('hidden');
-                    } else {
-                        statusText.textContent = '保存先(要再接続): ' + handle.name;
-                        statusText.className = 'text-xs text-[#d4abab] truncate font-bold font-mono';
-                        reconnectBtn.classList.remove('hidden');
-                    }
-                } catch (err) {
-                    statusText.textContent = '保存先(要再接続): ' + handle.name;
-                    statusText.className = 'text-xs text-[#d4abab] truncate font-bold font-mono';
-                    reconnectBtn.classList.remove('hidden');
-                }
-            }
-        }
-
-        async function reconnectFolder() {
-            if (!targetDirectoryHandle) return;
-            try {
-                const opts = { mode: 'readwrite' };
-                if ((await targetDirectoryHandle.requestPermission(opts)) === 'granted') {
-                    const statusText = document.getElementById('folderStatusText');
-                    statusText.textContent = '保存先: ' + targetDirectoryHandle.name;
-                    statusText.className = 'text-xs text-[#a8d0e6] truncate font-bold font-mono';
-                    document.getElementById('reconnectFolderBtn').classList.add('hidden');
-                    alert('フォルダの再接続に成功しました！');
-                    await autoSaveToFolder();
-                } else {
-                    alert('権限が許可されませんでした。');
-                }
-            } catch (err) {
-                console.error(err);
-                alert('再接続に失敗しました。「フォルダを選択」から再度指定してください。');
-            }
-        }
-
-        async function selectTargetFolder() {
-            try {
-                if (!window.showDirectoryPicker) {
-                    alert('お使いのブラウザはフォルダの直接指定に対応していません。Google Chrome または Microsoft Edge をご利用ください。');
-                    return;
-                }
-                targetDirectoryHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-                await saveHandleToIDB(targetDirectoryHandle);
-                
-                const statusText = document.getElementById('folderStatusText');
-                statusText.textContent = '保存先: ' + targetDirectoryHandle.name;
-                statusText.className = 'text-xs text-[#a8d0e6] truncate font-bold font-mono';
-                document.getElementById('reconnectFolderBtn').classList.add('hidden');
-                
-                alert(`フォルダ「${targetDirectoryHandle.name}」を保存先に指定しました！`);
-                await autoSaveToFolder();
-            } catch (err) {
-                if (err.name !== 'AbortError') console.error(err);
-            }
-        }
-
-        async function autoSaveToFolder() {
-            if (!targetDirectoryHandle) return;
-            try {
-                const options = { mode: 'readwrite' };
-                if ((await targetDirectoryHandle.queryPermission(options)) !== 'granted') {
-                    if ((await targetDirectoryHandle.requestPermission(options)) !== 'granted') return;
-                }
-                const jsonData = JSON.stringify(coords, null, 2);
-                const mainFileHandle = await targetDirectoryHandle.getFileHandle('minecraft_coords.json', { create: true });
-                const writableMain = await mainFileHandle.createWritable();
-                await writableMain.write(jsonData);
-                await writableMain.close();
-            } catch (err) {
-                console.error('自動保存エラー:', err);
-            }
-        }
-
-        function updateCategorySelects() {
-            const categorySelect = document.getElementById('category');
-            const currentVal = categorySelect.value;
-            let html = '';
-            for (const [key, cat] of Object.entries(categories)) {
-                html += `<option value="${key}">${cat.icon} ${cat.name}</option>`;
-            }
-            html += `<option value="add_new">➕ 新しいカテゴリを追加...</option>`;
-            categorySelect.innerHTML = html;
-            if (categories[currentVal]) categorySelect.value = currentVal;
-
-            const currentFilterVal = filterCategory.value;
-            let filterHtml = `<option value="all">すべてのカテゴリ</option><option value="important">⭐ 重要</option>`;
-            for (const [key, cat] of Object.entries(categories)) {
-                filterHtml += `<option value="${key}">${cat.icon} ${cat.name}</option>`;
-            }
-            filterCategory.innerHTML = filterHtml;
-            if (currentFilterVal) filterCategory.value = currentFilterVal;
-        }
-
-        function handleCategoryChange(e) {
-            if (e.target.value === 'add_new') {
-                e.target.value = 'other';
-                openAddCategoryModal();
-            }
-        }
-
-        function openAddCategoryModal() {
-            document.getElementById('newCatName').value = '';
-            document.getElementById('newCatIcon').value = '🏷️';
-            addCategoryModal.classList.remove('hidden');
-        }
-
-        function closeAddCategoryModal() {
-            addCategoryModal.classList.add('hidden');
-        }
-
-        function saveNewCategory() {
-            const name = document.getElementById('newCatName').value.trim();
-            const icon = document.getElementById('newCatIcon').value.trim() || '🏷️';
-            if (!name) { alert('カテゴリ名を入力してください。'); return; }
-
-            const key = 'custom_' + Date.now();
-            customCategories[key] = { name, icon, class: 'bg-[#302b36] text-[#d9b5d0] border-[#4d3846]' };
-            categories[key] = customCategories[key];
-
-            localStorage.setItem('minecraft_custom_categories_v10', JSON.stringify(customCategories));
-            updateCategorySelects();
-            document.getElementById('category').value = key;
-            closeAddCategoryModal();
-        }
-
-        function openCategoryManager() { renderCustomCategoryList(); categoryManagerModal.classList.remove('hidden'); }
-        function closeCategoryManager() { categoryManagerModal.classList.add('hidden'); renderList(); }
-
-        function renderCustomCategoryList() {
-            const customKeys = Object.keys(customCategories);
-            if (customKeys.length === 0) {
-                customCategoryList.innerHTML = `<div class="text-center text-[#b8b0a6] py-3">カスタムカテゴリはありません</div>`;
-                return;
-            }
-            let html = '';
-            for (const key of customKeys) {
-                const cat = customCategories[key];
-                html += `
-                    <div class="flex items-center justify-between p-2 bg-[#1b1918] rounded border border-[#383431]">
-                        <div class="flex items-center gap-2"><span class="text-base">${cat.icon}</span><span class="font-bold text-[#e6dfd5]">${escapeHtml(cat.name)}</span></div>
-                        <div class="flex items-center gap-1.5">
-                            <button onclick="editCustomCategory('${key}')" class="sub-btn text-[11px] px-2 py-0.5 rounded">編集</button>
-                            <button onclick="deleteCustomCategory('${key}')" class="bg-[#473636] hover:bg-[#5c4444] text-[#d4abab] text-[11px] px-2 py-0.5 rounded border border-[#5e4545]">削除</button>
-                        </div>
-                    </div>
-                `;
-            }
-            customCategoryList.innerHTML = html;
-        }
-
-        function editCustomCategory(key) {
-            const cat = customCategories[key];
-            const newName = prompt('新しいカテゴリ名:', cat.name);
-            if (!newName || !newName.trim()) return;
-            const newIcon = prompt('新しいアイコン(1文字):', cat.icon);
-            customCategories[key].name = newName.trim();
-            customCategories[key].icon = (newIcon && newIcon.trim()) || '🏷️';
-            categories[key] = customCategories[key];
-            localStorage.setItem('minecraft_custom_categories_v10', JSON.stringify(customCategories));
-            updateCategorySelects();
-            renderCustomCategoryList();
-        }
-
-        function deleteCustomCategory(key) {
-            if (confirm('このカテゴリを削除しますか？設定されていた場所は「その他」に移動します。')) {
-                coords = coords.map(c => c.category === key ? { ...c, category: 'other' } : c);
-                saveAndRender();
-                delete customCategories[key];
-                delete categories[key];
-                localStorage.setItem('minecraft_custom_categories_v10', JSON.stringify(customCategories));
-                updateCategorySelects();
-                renderCustomCategoryList();
-            }
-        }
-
-        // --- アーカイブ機能 ---
-        function toggleArchive(id, e) {
-            e.stopPropagation();
-            coords = coords.map(c => c.id === id ? { ...c, isArchived: !c.isArchived } : c);
-            saveAndRender();
-        }
-
-        function openArchiveModal() {
-            renderArchiveList();
-            archiveModal.classList.remove('hidden');
-        }
-
-        function closeArchiveModal() {
-            archiveModal.classList.add('hidden');
-            renderList();
-        }
-
-        function renderArchiveList() {
-            const archivedItems = coords.filter(c => c.isArchived);
-            archiveCountBadge.textContent = archivedItems.length;
-            document.getElementById('modalArchiveCount').textContent = archivedItems.length;
-
-            if (archivedItems.length === 0) {
-                archiveListContainer.innerHTML = `<div class="text-center text-[#b8b0a6] py-4">アーカイブされた場所はありません</div>`;
-                return;
-            }
-
-            let html = '';
-            archivedItems.forEach(c => {
-                html += `
-                    <div class="flex items-center justify-between p-2 bg-[#1b1918] rounded border border-[#383431]">
-                        <div>
-                            <div class="font-bold text-[#e6dfd5]">${escapeHtml(c.name)} <span class="font-mono text-xs text-[#b8b0a6]">(X:${c.x}, Z:${c.z})</span></div>
-                            <div class="text-[11px] text-[#b8b0a6]">追加日時: ${formatDateTime(c.createdAt)}</div>
-                        </div>
-                        <div class="flex items-center gap-1">
-                            <button onclick="toggleArchive(${c.id}, event); renderArchiveList();" class="sub-btn text-xs px-2.5 py-1 rounded text-[#a8d0e6]">復元</button>
-                            <button onclick="deleteCoord(${c.id}); renderArchiveList();" class="bg-[#473636] hover:bg-[#5c4444] text-[#d4abab] text-xs px-2 py-1 rounded border border-[#5e4545]">削除</button>
-                        </div>
-                    </div>
-                `;
-            });
-            archiveListContainer.innerHTML = html;
-        }
-
-        function clearAllArchived() {
-            if (confirm('アーカイブされているすべての場所を完全に削除しますか？')) {
-                coords = coords.filter(c => !c.isArchived);
-                saveAndRender();
-                renderArchiveList();
-            }
-        }
-
-        // --- 容量確認・警告チェック ---
-        function checkStorageLimit() {
-            const totalCount = coords.length;
-            const banner = document.getElementById('storageWarningBanner');
-            const countText = document.getElementById('storageCountText');
-            const warningText = document.getElementById('storageWarningText');
-
-            archiveCountBadge.textContent = coords.filter(c => c.isArchived).length;
-            countText.textContent = `${totalCount} / 1000件`;
-
-            if (totalCount >= 1000) {
-                banner.classList.remove('hidden');
-                banner.className = 'custom-card p-2.5 rounded-xl shadow-lg mb-2.5 bg-[#473636] border-[#5e4545] text-xs text-[#d4abab] flex items-center justify-between';
-                warningText.textContent = '⚠️ 保存件数が上限の1,000件に達しました！新しい座標を追加するには不要なものを削除またはアーカイブしてください。';
-            } else if (totalCount >= 900) {
-                banner.classList.remove('hidden');
-                banner.className = 'custom-card p-2.5 rounded-xl shadow-lg mb-2.5 bg-[#362f2b] border-[#594539] text-xs text-[#e6bc9c] flex items-center justify-between';
-                warningText.textContent = '⚠️ 保存件数が900件を超えました。上限の1,000件に近づいています。';
-            } else {
-                banner.classList.add('hidden');
-            }
-        }
-
-        function filterByTag(tag) {
-            searchQuery.value = tag;
-            currentPage = 1;
-            renderList();
-        }
-
-        function filterByCategoryKey(catKey) {
-            filterCategory.value = catKey;
-            currentPage = 1;
-            renderList();
-        }
-
-        window.addEventListener('DOMContentLoaded', async () => {
-            updateCategorySelects();
-            await initFolderHandle();
-            renderList();
-        });
-
-        function toggleHelpMenu() { helpPanel.classList.toggle('hidden'); }
-        function toggleColorMenu(e) { e.stopPropagation(); colorMenu.classList.toggle('hidden'); }
-
-        function selectColor(color) {
-            selectedColor = color;
-            if (color === 'none') {
-                colorPreview.style.backgroundColor = 'transparent';
-                colorPreview.style.border = '1px dashed #555';
-            } else {
-                colorPreview.style.backgroundColor = color;
-                colorPreview.style.border = '1px solid #4a4542';
-            }
-            colorMenu.classList.add('hidden');
-        }
-
-        document.addEventListener('click', (e) => {
-            if (!colorMenu.contains(e.target) && !document.getElementById('colorPickerBtn').contains(e.target)) {
-                colorMenu.classList.add('hidden');
-            }
-        });
-
-        function formatDateTime(isoString) {
-            if (!isoString) return '';
-            const date = new Date(isoString);
-            const year = date.getFullYear();
-            const month = String(date.getMonth() + 1).padStart(2, '0');
-            const day = String(date.getDate()).padStart(2, '0');
-            const hours = String(date.getHours()).padStart(2, '0');
-            const minutes = String(date.getMinutes()).padStart(2, '0');
-            return `${year}/${month}/${day} ${hours}:${minutes}`;
-        }
-
-        pasteInput.addEventListener('input', (e) => {
-            const matches = e.target.value.match(/-?\d+/g);
-            if (matches && matches.length >= 3) {
-                document.getElementById('x').value = matches[0];
-                document.getElementById('y').value = matches[1];
-                document.getElementById('z').value = matches[2];
-            }
-        });
-
-        function toggleFavorite(id, e) {
-            e.stopPropagation();
-            coords = coords.map(c => c.id === id ? { ...c, isFavorite: !c.isFavorite } : c);
-            saveAndRender();
-        }
-
-        function toggleCurrentInputBox(id) {
-            activeInputCardId = activeInputCardId === id ? null : id;
-            renderList();
-        }
-
-        function handleCurrentPaste(e) {
-            const matches = e.target.value.match(/-?\d+/g);
-            if (matches && matches.length >= 3) {
-                const xInput = document.getElementById('inlineCurrentX');
-                const zInput = document.getElementById('inlineCurrentZ');
-                if (xInput) xInput.value = matches[0];
-                if (zInput) zInput.value = matches[2];
-            }
-        }
-
-        function applyCurrentPos(id) {
-            const xInput = document.getElementById('inlineCurrentX');
-            const zInput = document.getElementById('inlineCurrentZ');
-            if (xInput && zInput && xInput.value !== '' && zInput.value !== '') {
-                document.getElementById('currentX').value = xInput.value;
-                document.getElementById('currentZ').value = zInput.value;
-                activeInputCardId = null;
-                renderList();
-            }
-        }
-
-        form.addEventListener('submit', (e) => {
-            e.preventDefault();
-            
-            if (editingId === null && coords.length >= 1000) {
-                alert('保存件数が上限の1,000件に達しているため、新しい場所を追加できません。不要なものを削除またはアーカイブしてください。');
-                return;
-            }
-
-            const name = document.getElementById('name').value;
-            const category = document.getElementById('category').value;
-            const cardColor = selectedColor;
-            const dimension = document.getElementById('dimension').value;
-            const x = parseInt(document.getElementById('x').value);
-            const y = parseInt(document.getElementById('y').value);
-            const z = parseInt(document.getElementById('z').value);
-            const tagsInput = document.getElementById('tags').value;
-            const tags = tagsInput ? tagsInput.split(',').map(t => t.trim()).filter(t => t) : [];
-            const memo = document.getElementById('memo').value;
-
-            if (editingId !== null) {
-                coords = coords.map(c => c.id === editingId ? { ...c, name, category, cardColor, dimension, x, y, z, tags, memo } : c);
-                cancelEdit();
-            } else {
-                const newCoord = {
-                    id: Date.now(),
-                    createdAt: new Date().toISOString(),
-                    isFavorite: false,
-                    isArchived: false,
-                    name, category, cardColor, dimension, x, y, z, tags, memo
-                };
-                coords.unshift(newCoord);
-            }
-
-            saveAndRender();
-            form.reset();
-            selectColor('none');
-            pasteInput.value = '';
-        });
-
-        function editCoord(id) {
-            const target = coords.find(c => c.id === id);
-            if (!target) return;
-
-            editingId = id;
-            document.getElementById('name').value = target.name;
-            document.getElementById('category').value = target.category || 'other';
-            selectColor(target.cardColor || 'none');
-            document.getElementById('dimension').value = target.dimension;
-            document.getElementById('x').value = target.x;
-            document.getElementById('y').value = target.y;
-            document.getElementById('z').value = target.z;
-            document.getElementById('tags').value = target.tags ? target.tags.join(', ') : '';
-            document.getElementById('memo').value = target.memo || '';
-
-            formTitle.innerHTML = `<span>✏️</span> 「${escapeHtml(target.name)}」を編集中`;
-            submitBtn.textContent = '変更を保存する';
-            cancelEditBtn.classList.remove('hidden');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function cancelEdit() {
-            editingId = null;
-            form.reset();
-            selectColor('none');
-            pasteInput.value = '';
-            formTitle.innerHTML = `<span>📍</span> 新しい場所を記録する`;
-            submitBtn.textContent = 'リストに追加する';
-            cancelEditBtn.classList.add('hidden');
-        }
-
-        function deleteCoord(id) {
-            if (confirm('この場所を完全に削除しますか？')) {
-                if (editingId === id) cancelEdit();
-                coords = coords.filter(c => c.id !== id);
-                saveAndRender();
-            }
-        }
-
-        function copyCommand(x, y, z) {
-            const cmd = `/tp ${x} ${y} ${z}`;
-            navigator.clipboard.writeText(cmd).then(() => alert(`コマンドをコピーしました: ${cmd}`));
-        }
-
-        function exportData() {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(coords, null, 2));
-            const downloadAnchor = document.createElement('a');
-            downloadAnchor.setAttribute("href", dataStr);
-            downloadAnchor.setAttribute("download", "minecraft_coords_backup.json");
-            document.body.appendChild(downloadAnchor);
-            downloadAnchor.click();
-            downloadAnchor.remove();
-        }
-
-        function exportShareUrl() {
-            try {
-                const jsonStr = JSON.stringify(coords);
-                const base64Data = btoa(unescape(encodeURIComponent(jsonStr)));
-                const shareUrl = window.location.origin + window.location.pathname + '#data=' + base64Data;
-                navigator.clipboard.writeText(shareUrl).then(() => alert('共有用URLをコピーしました！'));
-            } catch(e) {
-                alert('データ量が多いためURL共有ができません。ファイル保存をご利用ください。');
-            }
-        }
-
-        function importData(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const imported = JSON.parse(e.target.result);
-                    if (Array.isArray(imported)) {
-                        coords = imported;
-                        saveAndRender();
-                        alert('データを正常に読み込みました！');
-                    } else { alert('ファイルの形式が正しくありません。'); }
-                } catch (err) { alert('JSONファイルの読み込みに失敗しました。'); }
-            };
-            reader.readAsText(file);
-            event.target.value = '';
-        }
-
-        function saveAndRender() {
-            localStorage.setItem('minecraft_coords_v10', JSON.stringify(coords));
-            checkStorageLimit();
-            renderList();
-            autoSaveToFolder();
-        }
-
-        function changePage(direction) {
-            currentPage += direction;
-            renderList();
-            window.scrollTo({ top: document.getElementById('searchQuery').offsetTop - 20, behavior: 'smooth' });
-        }
-
-        function createCardHtml(c, hasCurrentPos, curX, curZ) {
-            const dimInfo = dimNames[c.dimension];
-            const catInfo = categories[c.category] || categories['other'];
-            const cardColor = c.cardColor || 'none';
-            
-            let convertedText = '';
-            if (c.dimension === 'overworld') {
-                convertedText = `<span class="text-xs text-[#d4abab] ml-2 font-medium">🔀 N: ${Math.round(c.x / 8)}, ${Math.round(c.z / 8)}</span>`;
-            } else if (c.dimension === 'nether') {
-                convertedText = `<span class="text-xs text-[#b3c9b0] ml-2 font-medium">🔀 通常: ${c.x * 8}, ${c.z * 8}</span>`;
-            }
-
-            let distanceBadgeHtml = '';
-            if (!hasCurrentPos) {
-                distanceBadgeHtml = `<button onclick="toggleCurrentInputBox(${c.id})" class="text-xs bg-[#312e2c] hover:bg-[#3d3936] text-[#d4c5b9] px-2 py-0.5 rounded border border-[#3f3a37] transition font-medium">📍 距離を表示</button>`;
-            } else {
-                const dx = c.x - curX;
-                const dz = c.z - curZ;
-                const dist = Math.round(Math.sqrt(dx * dx + dz * dz));
-                distanceBadgeHtml = `<button onclick="toggleCurrentInputBox(${c.id})" class="text-xs bg-[#312e2c] hover:bg-[#3d3936] text-[#a8d0e6] px-2 py-0.5 rounded border border-[#3f3a37] transition font-medium">📏 約${dist}b</button>`;
-            }
-
-            let currentInputBoxHtml = '';
-            if (activeInputCardId === c.id) {
-                currentInputBoxHtml = `
-                    <div class="mt-2 p-2 bg-[#1b1918] rounded border border-[#383431] space-y-1.5">
-                        <div class="flex items-center justify-between"><span class="text-xs text-[#d4c5b9]">現在地を入力 (F3+C貼付可)</span><button onclick="toggleCurrentInputBox(${c.id})" class="text-xs text-[#b8b0a6]">✕</button></div>
-                        <input type="text" placeholder="/tp 100 64 -200" oninput="handleCurrentPaste(event)" class="w-full custom-input rounded px-2 py-0.5 text-xs font-mono mb-1">
-                        <div class="flex items-center gap-1.5 font-mono">
-                            <input type="number" id="inlineCurrentX" value="${hasCurrentPos ? curX : ''}" placeholder="X" class="custom-input w-full px-2 py-0.5 rounded text-xs">
-                            <input type="number" id="inlineCurrentZ" value="${hasCurrentPos ? curZ : ''}" placeholder="Z" class="custom-input w-full px-2 py-0.5 rounded text-xs">
-                            <button onclick="applyCurrentPos(${c.id})" class="custom-btn text-xs font-bold px-3 py-1 rounded">設定</button>
-                        </div>
-                    </div>
-                `;
-            }
-
-            let tagsHtml = c.tags && c.tags.length > 0 ? `<div class="flex flex-wrap gap-1 mt-0.5">` + c.tags.map(t => `<span onclick="filterByTag('${escapeHtml(t)}')" class="text-xs bg-[#312e2c] hover:bg-[#3d3936] text-[#d4c5b9] px-1.5 py-0.2 rounded border border-[#3f3a37] cursor-pointer">#${escapeHtml(t)}</span>`).join('') + `</div>` : '';
-            let styleAttr = cardColor !== 'none' ? `style="border-left: 6px solid ${cardColor}; background: linear-gradient(90deg, ${cardColor}18 0%, #262321 30%); border-top: 1px solid #383431; border-right: 1px solid #383431; border-bottom: 1px solid #383431;"` : '';
-
-            return `
-                <div class="custom-card p-2 rounded-lg flex flex-col justify-between gap-1.5 mb-1.5" ${styleAttr}>
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1.5">
-                        <div class="w-full sm:w-auto overflow-hidden">
-                            <div class="flex items-center gap-1.5 mb-0.5 flex-wrap">
-                                <button onclick="toggleFavorite(${c.id}, event)" class="text-sm hover:scale-110 transition">${c.isFavorite ? '⭐' : '☆'}</button>
-                                <span class="font-bold text-base text-[#e6dfd5]">${escapeHtml(c.name)}</span>
-                                <span onclick="filterByCategoryKey('${c.category}')" class="text-xs px-2 py-0.2 rounded border ${catInfo.class} cursor-pointer">${catInfo.icon} ${catInfo.name}</span>
-                                <span class="text-xs px-2 py-0.2 rounded border ${dimInfo.class}">${dimInfo.name}</span>
-                                <span class="text-xs text-[#b8b0a6]/70 ml-1 font-mono">${formatDateTime(c.createdAt)}</span>
-                            </div>
-                            <div class="text-[#d4c5b9] font-mono text-sm flex flex-wrap items-center gap-y-1">
-                                <span class="font-bold text-[#e6dfd5] text-base">X:${c.x}, Y:${c.y}, Z:${c.z}</span> ${convertedText} <span class="ml-1">${distanceBadgeHtml}</span>
-                            </div>
-                            ${tagsHtml}
-                            ${c.memo ? `<p class="text-[#b8b0a6] text-sm mt-0.5">📝 ${escapeHtml(c.memo)}</p>` : ''}
-                        </div>
-                        <div class="flex items-center gap-1.5 w-full sm:w-auto justify-end shrink-0">
-                            <button onclick="copyCommand(${c.x}, ${c.y}, ${c.z})" class="sub-btn hover:bg-[#3d3936] text-[#e6dfd5] text-xs px-2.5 py-1 rounded">/tp</button>
-                            <button onclick="toggleArchive(${c.id}, event)" class="sub-btn hover:bg-[#3d3936] text-[#d4a037] text-xs px-2.5 py-1 rounded" title="アーカイブ（非表示）にする">📦</button>
-                            <button onclick="editCoord(${c.id})" class="sub-btn hover:bg-[#3d3936] text-[#e6dfd5] text-xs px-2.5 py-1 rounded">編集</button>
-                            <button onclick="deleteCoord(${c.id})" class="bg-[#473636] hover:bg-[#5c4444] text-[#d4abab] text-xs px-2.5 py-1 rounded border border-[#5e4545]">削除</button>
-                        </div>
-                    </div>
-                    ${currentInputBoxHtml}
-                </div>
-            `;
-        }
-
-        function renderList() {
-            checkStorageLimit();
-            const dimFilter = filterDim.value;
-            const catFilter = filterCategory.value;
-            const sortVal = sortOrder.value;
-            const keyword = searchQuery.value.toLowerCase().trim();
-            coordList.innerHTML = '';
-
-            const curX = parseFloat(document.getElementById('currentX').value);
-            const curZ = parseFloat(document.getElementById('currentZ').value);
-            const hasCurrentPos = !isNaN(curX) && !isNaN(curZ);
-
-            let filtered = coords.filter(c => !c.isArchived).filter(c => {
-                const matchDim = (dimFilter === 'all' || c.dimension === dimFilter);
-                let matchCat = true;
-                if (catFilter === 'important') matchCat = c.isFavorite;
-                else if (catFilter !== 'all') matchCat = (c.category === catFilter);
-                
-                if (!matchDim || !matchCat) return false;
-                if (keyword) {
-                    const matchName = c.name.toLowerCase().includes(keyword);
-                    const matchMemo = c.memo && c.memo.toLowerCase().includes(keyword);
-                    const matchTags = c.tags && c.tags.some(t => t.toLowerCase().includes(keyword));
-                    return matchName || matchMemo || matchTags;
-                }
-                return true;
-            });
-
-            filtered.sort((a, b) => {
-                if (sortVal === 'newest') return b.id - a.id;
-                if (sortVal === 'oldest') return a.id - b.id;
-                if (sortVal === 'name') return a.name.localeCompare(b.name, 'ja');
-                return 0;
-            });
-
-            if (filtered.length === 0) {
-                coordList.innerHTML = `<div class="text-center text-[#b8b0a6] py-3 custom-card rounded-xl text-sm">該当する場所はありません</div>`;
-                document.getElementById('paginationContainer').classList.add('hidden');
-                return;
-            }
-
-            const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
-            if (currentPage > totalPages) currentPage = totalPages;
-            if (currentPage < 1) currentPage = 1;
-
-            const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
-            const paginatedItems = filtered.slice(startIdx, startIdx + ITEMS_PER_PAGE);
-
-            const paginationContainer = document.getElementById('paginationContainer');
-            if (totalPages > 1) {
-                paginationContainer.classList.remove('hidden');
-                document.getElementById('pageInfoText').textContent = `${currentPage} / ${totalPages} ページ (${filtered.length}件)`;
-                document.getElementById('prevPageBtn').disabled = (currentPage === 1);
-                document.getElementById('nextPageBtn').disabled = (currentPage === totalPages);
-            } else {
-                paginationContainer.classList.add('hidden');
-            }
-
-            // カテゴリごとにグループ化して描画
-            const groups = {};
-
-            // 各カテゴリごとのグループ作成（お気に入りが各カテゴリの先頭にくるようにソート）
-            for (const [catKey, catInfo] of Object.entries(categories)) {
-                const catItems = paginatedItems.filter(c => {
-                    const matchCat = (catFilter === 'important') ? (c.category === catKey && c.isFavorite) : (c.category === catKey);
-                    return matchCat;
-                });
-
-                if (catItems.length > 0) {
-                    catItems.sort((a, b) => {
-                        if (a.isFavorite && !b.isFavorite) return -1;
-                        if (!a.isFavorite && b.isFavorite) return 1;
-                        return 0;
-                    });
-                    groups[catKey] = { name: catInfo.name, icon: catInfo.icon, items: catItems, isOpen: false };
-                }
-            }
-
-            // その他グループ
-            const categorizedIds = new Set();
-            Object.values(groups).forEach(g => g.items.forEach(item => categorizedIds.add(item.id)));
-            const uncategorizedItems = paginatedItems.filter(c => {
-                if (categorizedIds.has(c.id)) return false;
-                if (catFilter === 'important' && !c.isFavorite) return false;
-                return true;
-            });
-
-            if (uncategorizedItems.length > 0) {
-                uncategorizedItems.sort((a, b) => {
-                    if (a.isFavorite && !b.isFavorite) return -1;
-                    if (!a.isFavorite && b.isFavorite) return 1;
-                    return 0;
-                });
-                groups['other_group'] = { name: 'その他', icon: '🔖', items: uncategorizedItems, isOpen: false };
-            }
-
-            let html = '';
-            for (const [gKey, group] of Object.entries(groups)) {
-                const openAttr = group.isOpen ? 'open' : '';
-                html += `
-                    <details class="custom-card rounded-xl overflow-hidden mb-2 border border-[#383431]" ${openAttr}>
-                        <summary class="cursor-pointer px-3 py-2 text-xs font-bold text-[#d4c5b9] flex items-center justify-between select-none hover:bg-[#312e2c] transition">
-                            <span class="flex items-center gap-1.5 text-sm">
-                                <span>${group.icon}</span> 
-                                <span>${escapeHtml(group.name)}</span> 
-                                <span class="text-xs text-[#b8b0a6] font-mono">(${group.items.length}件)</span>
-                            </span>
-                            <span class="text-xs text-[#b8b0a6] group-open:rotate-180 transition-transform">▼</span>
-                        </summary>
-                        <div class="p-2 pt-1 space-y-1.5 border-t border-[#383431]/60 bg-[#1b1918]/30">
-                `;
-                group.items.forEach(c => {
-                    html += createCardHtml(c, hasCurrentPos, curX, curZ);
-                });
-                html += `
-                        </div>
-                    </details>
-                `;
-            }
-
-            coordList.innerHTML = html;
-        }
-
-        function escapeHtml(str) {
-            return str.replace(/[&'`"<>]/g, function(match) {
-                return { '&': '&amp;', "'": '&#x27;', '`': '&#x60;', '"': '&quot;', '<': '&lt;', '>': '&gt;' }[match];
-            });
-        }
-    </script>
+          </div>`;
+      }).join('') : `<div class="bg-[#262321] border border-[#383431] rounded-xl p-5 text-center text-xs text-[#9c9389]">座標がありません</div>`;
+    }
+
+    render();
+  </script>
 </body>
 </html>
