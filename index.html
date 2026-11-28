@@ -10,10 +10,10 @@
   <div class="max-w-2xl mx-auto space-y-3">
     <header class="flex items-center justify-between border-b border-[#383431] pb-2">
       <h1 class="font-bold text-base">🌿 マイクラ座標メモ帳 <span class="text-xs font-normal text-[#a3b19b]">統合版</span></h1>
-      <button onclick="clearAll()" class="bg-[#473636] text-[#d4abab] text-xs px-2.5 py-1 rounded cursor-pointer">全消去</button>
+      <button type="button" onclick="clearAll()" class="bg-[#473636] text-[#d4abab] text-xs px-2.5 py-1 rounded cursor-pointer">全消去</button>
     </header>
 
-    <form onsubmit="addCoord(event)" class="bg-[#262321] border border-[#383431] rounded-xl p-3 space-y-2 text-xs">
+    <form id="coordForm" onsubmit="addCoord(event)" class="bg-[#262321] border border-[#383431] rounded-xl p-3 space-y-2 text-xs">
       <input id="paste" oninput="parseCoord(this.value)" placeholder="座標や /tp をコピペで自動入力（例: 120, 64, -240 / 小数は四捨五入）"
         class="w-full bg-[#1b1918] border border-[#383431] rounded px-2.5 py-1.5 font-mono">
       <div class="flex gap-2">
@@ -37,9 +37,11 @@
         <label class="flex items-center gap-1 cursor-pointer">
           <input id="fav" type="checkbox"> ⭐ お気に入り
         </label>
-        <button class="bg-[#a3b19b] text-[#1b1918] font-semibold px-4 py-1.5 rounded cursor-pointer">保存</button>
+        <button type="submit" class="bg-[#a3b19b] text-[#1b1918] font-semibold px-4 py-1.5 rounded cursor-pointer">保存</button>
       </div>
     </form>
+
+    <div id="statusMsg" class="hidden text-xs text-[#d4c5b9] bg-[#262321] border border-[#383431] rounded px-3 py-1.5"></div>
 
     <div class="flex gap-2 text-xs">
       <input id="q" oninput="render()" placeholder="検索..." class="flex-1 bg-[#262321] border border-[#383431] rounded px-2.5 py-1.5">
@@ -49,7 +51,7 @@
         <option value="the_nether">🔥 ネザー</option>
         <option value="the_end">🌌 エンド</option>
       </select>
-      <button id="favOnlyBtn" onclick="toggleFavFilter()" class="bg-[#312e2c] border border-[#383431] px-2.5 py-1.5 rounded cursor-pointer">⭐</button>
+      <button type="button" id="favOnlyBtn" onclick="toggleFavFilter()" class="bg-[#312e2c] border border-[#383431] px-2.5 py-1.5 rounded cursor-pointer">⭐</button>
     </div>
 
     <div id="list" class="space-y-2"></div>
@@ -59,7 +61,7 @@
       <p class="mt-2 leading-relaxed">
         ダイヤ <code>-58</code> / レッドストーン <code>-59</code> / 古代の残骸 <code>15</code> / 金 <code>-16</code> / ラピス <code>0</code> / 鉄 <code>16</code> / 銅 <code>48</code> / エメラルド <code>232</code>
       </p>
-      <textarea id="note" rows="2" oninput="localStorage.setItem('mc_note_bedrock', this.value)" placeholder="自由メモ..."
+      <textarea id="note" rows="2" oninput="saveNote(this.value)" placeholder="自由メモ..."
         class="mt-2 w-full bg-[#1b1918] border border-[#383431] rounded p-2 text-xs text-[#e6dfd5]"></textarea>
     </details>
   </div>
@@ -68,15 +70,54 @@
     const KEY = 'mc_coords_bedrock_simple';
     const NOTE_KEY = 'mc_note_bedrock';
     const DIM = { overworld: '🌍 地上', the_nether: '🔥 ネザー', the_end: '🌌 エンド' };
-    let coords = JSON.parse(localStorage.getItem(KEY) || '[]');
+    let storageAvailable = true;
+    let coords = loadCoords();
     let favOnly = false;
-    document.getElementById('note').value = localStorage.getItem(NOTE_KEY) || '';
 
     const r = (v) => Math.round(Number(v) || 0);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 
+    function showStatus(msg) {
+      const el = document.getElementById('statusMsg');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showStatus._t);
+      showStatus._t = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function loadCoords() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        const parsed = JSON.parse(raw || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        storageAvailable = false;
+        return [];
+      }
+    }
+
+    function saveNote(val) {
+      try {
+        localStorage.setItem(NOTE_KEY, val);
+      } catch (err) {
+        // ストレージ制限時は無視
+      }
+    }
+
+    try {
+      document.getElementById('note').value = localStorage.getItem(NOTE_KEY) || '';
+    } catch (err) {
+      storageAvailable = false;
+    }
+
     function save() {
-      localStorage.setItem(KEY, JSON.stringify(coords));
+      try {
+        localStorage.setItem(KEY, JSON.stringify(coords));
+        storageAvailable = true;
+      } catch (err) {
+        storageAvailable = false;
+        showStatus('※ ブラウザ制限のため一時メモリにのみ保存されています（再読み込みで消える場合があります）');
+      }
       render();
     }
 
@@ -92,9 +133,11 @@
 
     function addCoord(e) {
       e.preventDefault();
+      const title = name.value.trim();
+      if (!title) return;
       coords.unshift({
         id: Date.now() + Math.random(),
-        name: name.value.trim(),
+        name: title,
         dimension: dim.value,
         x: r(x.value), y: r(y.value), z: r(z.value),
         tags: tags.value.split(',').map((t) => t.trim()).filter(Boolean),
@@ -103,6 +146,7 @@
       });
       e.target.reset();
       save();
+      showStatus('保存しました');
     }
 
     function convertText(c) {
@@ -114,7 +158,12 @@
     function copyTp(id) {
       const c = coords.find((item) => item.id === id);
       if (!c) return;
-      navigator.clipboard?.writeText(`/tp @s ${c.x} ${c.y} ${c.z}`);
+      const cmd = `/tp @s ${c.x} ${c.y} ${c.z}`;
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(cmd).then(() => showStatus(`コピーしました: ${cmd}`)).catch(() => showStatus(cmd));
+      } else {
+        showStatus(cmd);
+      }
     }
 
     function toggleFav(id) {
@@ -156,7 +205,7 @@
           <div class="bg-[#262321] border border-[#383431] rounded-xl p-3 flex justify-between gap-2">
             <div class="space-y-1 min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
-                <button onclick="toggleFav(${c.id})" class="cursor-pointer">${c.fav ? '⭐' : '☆'}</button>
+                <button type="button" onclick="toggleFav(${c.id})" class="cursor-pointer">${c.fav ? '⭐' : '☆'}</button>
                 <span class="font-bold text-sm break-all">${esc(c.name)}</span>
                 <span class="text-[11px] bg-[#1b1918] border border-[#383431] px-2 py-0.5 rounded">${DIM[c.dimension]}</span>
               </div>
@@ -166,8 +215,8 @@
               ${c.tags.length ? `<div class="flex gap-1 flex-wrap">${c.tags.map((t) => `<span class="text-[11px] bg-[#1b1918] border border-[#383431] px-1.5 py-0.5 rounded text-[#b8b0a6]">#${esc(t)}</span>`).join('')}</div>` : ''}
             </div>
             <div class="flex flex-col gap-1 shrink-0 text-xs">
-              <button onclick="copyTp(${c.id})" class="bg-[#312e2c] border border-[#3d3936] px-2 py-1 rounded cursor-pointer" title="/tp @s X Y Z をコピー">コピー</button>
-              <button onclick="removeCoord(${c.id})" class="bg-[#473636] text-[#d4abab] px-2 py-1 rounded cursor-pointer">削除</button>
+              <button type="button" onclick="copyTp(${c.id})" class="bg-[#312e2c] border border-[#3d3936] px-2 py-1 rounded cursor-pointer" title="/tp @s X Y Z をコピー">コピー</button>
+              <button type="button" onclick="removeCoord(${c.id})" class="bg-[#473636] text-[#d4abab] px-2 py-1 rounded cursor-pointer">削除</button>
             </div>
           </div>`;
       }).join('') : `<div class="bg-[#262321] border border-[#383431] rounded-xl p-5 text-center text-xs text-[#9c9389]">座標がありません</div>`;
