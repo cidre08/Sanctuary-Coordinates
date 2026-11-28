@@ -3,66 +3,366 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>座標テスト</title>
+  <title>マイクラ座標メモ帳（統合版）</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #1b1918;
+      color: #e6dfd5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid #383431; padding-bottom: 8px;
+    }
+    h1 { margin: 0; font-size: 16px; font-weight: 700; }
+    h1 span { font-size: 12px; font-weight: 400; color: #a3b19b; }
+    .card {
+      background: #262321; border: 1px solid #383431; border-radius: 12px; padding: 12px;
+    }
+    .form-grid { display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+    .row { display: flex; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    input, select, textarea {
+      background: #1b1918; border: 1px solid #383431; color: #e6dfd5;
+      border-radius: 6px; padding: 7px 10px; font-size: 12px; width: 100%;
+    }
+    input.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    select { width: auto; }
+    button {
+      border: none; border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer;
+    }
+    .btn-save { background: #a3b19b; color: #1b1918; font-weight: 700; padding: 7px 16px; }
+    .btn-del { background: #473636; color: #d4abab; }
+    .btn-sub { background: #312e2c; border: 1px solid #3d3936; color: #e6dfd5; }
+    .btn-fav-active { background: #a3b19b; color: #1b1918; font-weight: 700; }
+    .status {
+      font-size: 12px; padding: 8px 12px; border-radius: 8px;
+      background: #262321; border: 1px solid #383431; color: #d4c5b9;
+    }
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .item {
+      background: #262321; border: 1px solid #383431; border-radius: 12px;
+      padding: 12px; display: flex; justify-content: space-between; gap: 10px;
+    }
+    .item-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .item-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .item-name { font-weight: 700; font-size: 14px; word-break: break-word; }
+    .badge {
+      font-size: 11px; background: #1b1918; border: 1px solid #383431;
+      padding: 2px 8px; border-radius: 6px;
+    }
+    .coord-text { font-family: ui-monospace, monospace; font-size: 12px; color: #a3b19b; }
+    .conv-text { font-family: ui-monospace, monospace; font-size: 11px; color: #d4c5b9; }
+    .memo-text { font-size: 12px; color: #b8b0a6; word-break: break-word; }
+    .tags { display: flex; gap: 4px; flex-wrap: wrap; }
+    .tag {
+      font-size: 11px; background: #1b1918; border: 1px solid #383431;
+      padding: 2px 6px; border-radius: 6px; color: #b8b0a6;
+    }
+    .item-actions { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+    .empty {
+      background: #262321; border: 1px solid #383431; border-radius: 12px;
+      padding: 20px; text-align: center; font-size: 12px; color: #9c9389;
+    }
+    details { color: #b8b0a6; font-size: 12px; }
+    summary { cursor: pointer; font-weight: 600; color: #d4c5b9; }
+    code { background: #1b1918; padding: 1px 5px; border-radius: 4px; }
+  </style>
 </head>
-<body style="background:#1b1918; color:#e6dfd5; font-family:sans-serif; padding:16px;">
-  <h3>マイクラ座標メモ帳（テスト版）</h3>
-  <div id="debug" style="padding:8px; margin-bottom:10px; background:#2b2725; border:1px solid #555;">
-    初期表示: スクリプト未実行
-  </div>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>🌿 マイクラ座標メモ帳 <span>統合版</span></h1>
+      <button id="clearAllBtn" type="button" class="btn-del">全消去</button>
+    </header>
 
-  <div style="display:flex; flex-direction:column; gap:8px; max-width:500px;">
-    <input id="tName" type="text" placeholder="場所の名前（例: 仮拠点）" style="padding:8px; background:#fff; color:#000;">
-    <input id="tX" type="text" placeholder="X" style="padding:8px; background:#fff; color:#000;">
-    <input id="tY" type="text" placeholder="Y" style="padding:8px; background:#fff; color:#000;">
-    <input id="tZ" type="text" placeholder="Z" style="padding:8px; background:#fff; color:#000;">
-    <button id="tSave" type="button" style="padding:10px; background:#a3b19b; color:#1b1918; font-weight:bold; cursor:pointer;">
-      保存
-    </button>
-  </div>
+    <div id="statusBar" class="status">準備完了：場所の名前や座標を入力して「保存」を押してください</div>
 
-  <div id="tList" style="margin-top:16px;"></div>
+    <div class="card form-grid">
+      <input id="pasteInput" type="text" class="mono" placeholder="座標や /tp をコピペで自動入力（例: 120, 64, -240 / 小数は四捨五入）">
+      <div class="row">
+        <input id="nameInput" type="text" placeholder="場所の名前（例: 仮拠点）">
+        <select id="dimSelect">
+          <option value="overworld">🌍 地上</option>
+          <option value="the_nether">🔥 ネザー</option>
+          <option value="the_end">🌌 エンド</option>
+        </select>
+      </div>
+      <div class="grid-3">
+        <input id="xInput" type="number" step="any" class="mono" placeholder="X">
+        <input id="yInput" type="number" step="any" class="mono" placeholder="Y">
+        <input id="zInput" type="number" step="any" class="mono" placeholder="Z">
+      </div>
+      <div class="row">
+        <input id="tagsInput" type="text" placeholder="タグ（カンマ区切り）">
+        <input id="memoInput" type="text" placeholder="メモ">
+      </div>
+      <div class="row" style="align-items: center; justify-content: space-between; padding-top: 2px;">
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; width:auto;">
+          <input id="favInput" type="checkbox" style="width:auto;"> ⭐ お気に入り
+        </label>
+        <button id="saveCoordBtn" type="button" class="btn-save">保存</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <input id="searchInput" type="text" placeholder="検索...">
+      <select id="filterDimSelect">
+        <option value="all">全次元</option>
+        <option value="overworld">🌍 地上</option>
+        <option value="the_nether">🔥 ネザー</option>
+        <option value="the_end">🌌 エンド</option>
+      </select>
+      <button id="favFilterBtn" type="button" class="btn-sub">⭐</button>
+    </div>
+
+    <div id="coordList" class="list"></div>
+
+    <div class="card">
+      <details>
+        <summary>⛏️ 鉱石Y値目安（統合版） & 自由メモ</summary>
+        <p style="margin:8px 0; line-height:1.6;">
+          ダイヤ <code>-58</code> / レッドストーン <code>-59</code> / 古代の残骸 <code>15</code> / 金 <code>-16</code> / ラピス <code>0</code> / 鉄 <code>16</code> / 銅 <code>48</code> / エメラルド <code>232</code>
+        </p>
+        <textarea id="freeNote" rows="2" placeholder="自由メモ..."></textarea>
+      </details>
+    </div>
+  </div>
 
   <script>
-    const debugBox = document.getElementById('debug');
-    const tName = document.getElementById('tName');
-    const tX = document.getElementById('tX');
-    const tY = document.getElementById('tY');
-    const tZ = document.getElementById('tZ');
-    const tSave = document.getElementById('tSave');
-    const tList = document.getElementById('tList');
+    (function () {
+      const STORAGE_KEY = 'mc_coords_bedrock_simple';
+      const NOTE_KEY = 'mc_note_bedrock';
+      const DIM_LABEL = { overworld: '🌍 地上', the_nether: '🔥 ネザー', the_end: '🌌 エンド' };
 
-    debugBox.textContent = '初期表示: JSは正常に動いています';
+      const statusBar = document.getElementById('statusBar');
+      const pasteInput = document.getElementById('pasteInput');
+      const nameInput = document.getElementById('nameInput');
+      const dimSelect = document.getElementById('dimSelect');
+      const xInput = document.getElementById('xInput');
+      const yInput = document.getElementById('yInput');
+      const zInput = document.getElementById('zInput');
+      const tagsInput = document.getElementById('tagsInput');
+      const memoInput = document.getElementById('memoInput');
+      const favInput = document.getElementById('favInput');
+      const saveCoordBtn = document.getElementById('saveCoordBtn');
+      const clearAllBtn = document.getElementById('clearAllBtn');
+      const searchInput = document.getElementById('searchInput');
+      const filterDimSelect = document.getElementById('filterDimSelect');
+      const favFilterBtn = document.getElementById('favFilterBtn');
+      const coordList = document.getElementById('coordList');
+      const freeNote = document.getElementById('freeNote');
 
-    let items = [];
+      let coords = [];
+      let favOnly = false;
 
-    function renderTest() {
-      tList.innerHTML = items.map((it) =>
-        `<div style="padding:8px; margin-bottom:6px; background:#262321; border:1px solid #444;">
-          <b>${it.name}</b> — X: ${it.x}, Y: ${it.y}, Z: ${it.z}
-        </div>`
-      ).join('');
-    }
-
-    tSave.addEventListener('click', function () {
-      const nameVal = tName.value.trim();
-      if (!nameVal) {
-        debugBox.textContent = 'エラー: 場所の名前が空です';
-        return;
+      function roundNum(v) {
+        return Math.round(Number(v) || 0);
       }
-      items.unshift({
-        name: nameVal,
-        x: tX.value || '0',
-        y: tY.value || '0',
-        z: tZ.value || '0'
+
+      function escapeHtml(str) {
+        return String(str ?? '').replace(/[&<>"']/g, function (m) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+        });
+      }
+
+      function setStatus(msg) {
+        if (statusBar) statusBar.textContent = msg;
+      }
+
+      function loadStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          coords = Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+          coords = [];
+        }
+        try {
+          if (freeNote) freeNote.value = localStorage.getItem(NOTE_KEY) || '';
+        } catch (err) {}
+      }
+
+      function saveStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(coords));
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function clearForm() {
+        pasteInput.value = '';
+        nameInput.value = '';
+        dimSelect.value = 'overworld';
+        xInput.value = '';
+        yInput.value = '';
+        zInput.value = '';
+        tagsInput.value = '';
+        memoInput.value = '';
+        favInput.checked = false;
+      }
+
+      function convertText(c) {
+        if (c.dimension === 'overworld') {
+          return '🔥 ネザー目安: ' + Math.round(c.x / 8) + ', ' + Math.round(c.z / 8);
+        }
+        if (c.dimension === 'the_nether') {
+          return '🌍 地上目安: ' + Math.round(c.x * 8) + ', ' + Math.round(c.z * 8);
+        }
+        return '';
+      }
+
+      function renderList() {
+        const keyword = (searchInput.value || '').trim().toLowerCase();
+        const dimFilter = filterDimSelect.value;
+
+        const filtered = coords.filter(function (c) {
+          if (favOnly && !c.fav) return false;
+          if (dimFilter !== 'all' && c.dimension !== dimFilter) return false;
+          if (!keyword) return true;
+          const hay = [c.name, c.memo || '', ...(c.tags || [])].join(' ').toLowerCase();
+          return hay.indexOf(keyword) !== -1;
+        });
+
+        if (!filtered.length) {
+          coordList.innerHTML = '<div class="empty">座標がありません</div>';
+          return;
+        }
+
+        coordList.innerHTML = filtered.map(function (c) {
+          const conv = convertText(c);
+          const tagsHtml = (c.tags && c.tags.length)
+            ? '<div class="tags">' + c.tags.map(function (t) {
+                return '<span class="tag">#' + escapeHtml(t) + '</span>';
+              }).join('') + '</div>'
+            : '';
+
+          return (
+            '<div class="item">' +
+              '<div class="item-main">' +
+                '<div class="item-top">' +
+                  '<button type="button" class="btn-sub" data-action="fav" data-id="' + c.id + '">' + (c.fav ? '⭐' : '☆') + '</button>' +
+                  '<span class="item-name">' + escapeHtml(c.name) + '</span>' +
+                  '<span class="badge">' + (DIM_LABEL[c.dimension] || c.dimension) + '</span>' +
+                '</div>' +
+                '<div class="coord-text">X: ' + c.x + '  Y: ' + c.y + '  Z: ' + c.z + '</div>' +
+                (conv ? '<div class="conv-text">' + escapeHtml(conv) + '</div>' : '') +
+                (c.memo ? '<div class="memo-text">' + escapeHtml(c.memo) + '</div>' : '') +
+                tagsHtml +
+              '</div>' +
+              '<div class="item-actions">' +
+                '<button type="button" class="btn-sub" data-action="copy" data-id="' + c.id + '">コピー</button>' +
+                '<button type="button" class="btn-del" data-action="del" data-id="' + c.id + '">削除</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      pasteInput.addEventListener('input', function () {
+        const text = pasteInput.value || '';
+        if (/ネザー|nether/i.test(text)) dimSelect.value = 'the_nether';
+        else if (/エンド|\bend\b/i.test(text)) dimSelect.value = 'the_end';
+        else if (/地上|overworld/i.test(text)) dimSelect.value = 'overworld';
+
+        const nums = text.match(/-?\d+(?:\.\d+)?/g);
+        if (nums && nums.length >= 3) {
+          xInput.value = roundNum(nums[0]);
+          yInput.value = roundNum(nums[1]);
+          zInput.value = roundNum(nums[2]);
+        }
       });
-      renderTest();
-      debugBox.textContent = '成功: 「' + nameVal + '」を追加しました（合計 ' + items.length + ' 件）';
-      tName.value = '';
-      tX.value = '';
-      tY.value = '';
-      tZ.value = '';
-    });
+
+      saveCoordBtn.addEventListener('click', function () {
+        const placeName = (nameInput.value || '').trim();
+        if (!placeName) {
+          setStatus('「場所の名前」を入力してください');
+          nameInput.focus();
+          return;
+        }
+
+        const newItem = {
+          id: Date.now() + Math.floor(Math.random() * 100000),
+          name: placeName,
+          dimension: dimSelect.value,
+          x: roundNum(xInput.value),
+          y: roundNum(yInput.value),
+          z: roundNum(zInput.value),
+          tags: (tagsInput.value || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean),
+          memo: (memoInput.value || '').trim(),
+          fav: !!favInput.checked
+        };
+
+        coords.unshift(newItem);
+        const persisted = saveStorage();
+        renderList();
+        clearForm();
+        setStatus(
+          persisted
+            ? '保存しました：「' + newItem.name + '」（合計 ' + coords.length + ' 件）'
+            : '追加しました（ブラウザ制限のため一時表示）：' + newItem.name
+        );
+      });
+
+      clearAllBtn.addEventListener('click', function () {
+        if (!coords.length) return;
+        coords = [];
+        saveStorage();
+        renderList();
+        setStatus('すべて削除しました');
+      });
+
+      searchInput.addEventListener('input', renderList);
+      filterDimSelect.addEventListener('change', renderList);
+
+      favFilterBtn.addEventListener('click', function () {
+        favOnly = !favOnly;
+        favFilterBtn.className = favOnly ? 'btn-fav-active' : 'btn-sub';
+        renderList();
+      });
+
+      freeNote.addEventListener('input', function () {
+        try {
+          localStorage.setItem(NOTE_KEY, freeNote.value);
+        } catch (err) {}
+      });
+
+      coordList.addEventListener('click', function (e) {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const id = Number(btn.getAttribute('data-id'));
+        const item = coords.find(function (c) { return c.id === id; });
+        if (!item) return;
+
+        if (action === 'fav') {
+          item.fav = !item.fav;
+          saveStorage();
+          renderList();
+        } else if (action === 'del') {
+          coords = coords.filter(function (c) { return c.id !== id; });
+          saveStorage();
+          renderList();
+          setStatus('削除しました：「' + item.name + '」');
+        } else if (action === 'copy') {
+          const cmd = '/tp @s ' + item.x + ' ' + item.y + ' ' + item.z;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(cmd).catch(function () {});
+          }
+          setStatus('コピーしました：' + cmd);
+        }
+      });
+
+      loadStorage();
+      renderList();
+    })();
   </script>
 </body>
 </html>
